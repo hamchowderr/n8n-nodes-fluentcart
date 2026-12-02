@@ -47,4 +47,5 @@ export function orderLabel(record: IDataObject): string {
 
 export const listSearch = {
 	searchOrders: makeSearch('/orders', 'orders.data', orderLabel),
+	searchCustomers: makeSearch('/customers', 'customers.data', personName),
 };

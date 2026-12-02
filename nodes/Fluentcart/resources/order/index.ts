@@ -1,6 +1,12 @@
 import type { INodeProperties } from 'n8n-workflow';
-import { ORDER_SIMPLE_FIELDS, orderLocator } from '../../shared/descriptions';
-import { getManyFields, operationRouting, simplifyField } from '../../shared/routing';
+import { ORDER_SIMPLE_FIELDS, customerLocator, orderLocator } from '../../shared/descriptions';
+import {
+	getManyFields,
+	operationRouting,
+	refetch,
+	simplifyField,
+} from '../../shared/routing';
+import { cancelSubscriptionFlag, chooseRefundTransaction } from './hooks';
 
 const show = (operation: string[]) => ({ resource: ['order'], operation });
 const ORDER_PATH = '/orders/{orderId}';
@@ -12,6 +18,25 @@ export const orderOperations: INodeProperties = {
 	noDataExpression: true,
 	displayOptions: { show: { resource: ['order'] } },
 	options: [
+		{
+			name: 'Change Customer',
+			value: 'changeCustomer',
+			action: 'Change order customer',
+			description: 'Move an order, its renewals and subscriptions to another existing customer',
+			routing: operationRouting({
+				method: 'POST',
+				path: '/orders/{orderId}/change-customer',
+				postReceive: [refetch(ORDER_PATH, 'order')],
+			}),
+		},
+		{
+			name: 'Delete',
+			value: 'delete',
+			action: 'Delete order',
+			description:
+				'Permanently remove an order with its transactions and items. For a subscription order this also removes its renewals and subscriptions.',
+			routing: operationRouting({ method: 'DELETE', path: ORDER_PATH, deleted: true }),
+		},
 		{
 			name: 'Get',
 			value: 'get',
@@ -36,12 +61,192 @@ export const orderOperations: INodeProperties = {
 				simplifyFields: ORDER_SIMPLE_FIELDS,
 			}),
 		},
+		{
+			name: 'Mark as Paid',
+			value: 'markAsPaid',
+			action: 'Mark order as paid',
+			description: 'Record the payment for a pending order, for example a bank transfer received',
+			routing: operationRouting({
+				method: 'POST',
+				path: '/orders/{orderId}/mark-as-paid',
+				postReceive: [refetch(ORDER_PATH, 'order')],
+			}),
+		},
+		{
+			name: 'Refund',
+			value: 'refund',
+			action: 'Refund order',
+			description:
+				'Refund all or part of a payment through the payment gateway, optionally cancelling the subscription',
+			routing: operationRouting({
+				method: 'POST',
+				path: '/orders/{orderId}/refund',
+				preSend: [chooseRefundTransaction, cancelSubscriptionFlag],
+			}),
+		},
+		{
+			name: 'Update Status',
+			value: 'updateStatus',
+			action: 'Update order status',
+			description: 'Change the order status or the shipping status of an order',
+			routing: operationRouting({
+				method: 'PUT',
+				path: '/orders/{orderId}/statuses',
+				postReceive: [refetch(ORDER_PATH, 'order')],
+			}),
+		},
 	],
 	default: 'get',
 };
 
 export const orderFields: INodeProperties[] = [
-	{ ...orderLocator, displayOptions: { show: show(['get']) } },
+	{
+		...orderLocator,
+		displayOptions: {
+			show: show(['changeCustomer', 'delete', 'get', 'markAsPaid', 'refund', 'updateStatus']),
+		},
+	},
+	{
+		...customerLocator,
+		displayName: 'New Customer',
+		description: 'The customer the order moves to',
+		displayOptions: { show: show(['changeCustomer']) },
+		routing: { send: { type: 'body', property: 'customer_id', value: '={{ Number($value) }}' } },
+	},
+	{
+		displayName: 'Status Type',
+		name: 'statusType',
+		type: 'options',
+		noDataExpression: true,
+		default: 'change_order_status',
+		displayOptions: { show: show(['updateStatus']) },
+		options: [
+			{ name: 'Order Status', value: 'change_order_status' },
+			{ name: 'Shipping Status', value: 'change_shipping_status' },
+		],
+		routing: { send: { type: 'body', property: 'action' } },
+	},
+	{
+		displayName: 'Order Status',
+		name: 'orderStatus',
+		type: 'options',
+		required: true,
+		default: 'completed',
+		displayOptions: { show: { ...show(['updateStatus']), statusType: ['change_order_status'] } },
+		options: [
+			{ name: 'Canceled', value: 'canceled' },
+			{ name: 'Completed', value: 'completed' },
+			{ name: 'On Hold', value: 'on-hold' },
+			{ name: 'Processing', value: 'processing' },
+		],
+		routing: { send: { type: 'body', property: 'statuses.order_status' } },
+	},
+	{
+		displayName: 'Shipping Status',
+		name: 'shippingStatus',
+		type: 'options',
+		required: true,
+		default: 'shipped',
+		displayOptions: { show: { ...show(['updateStatus']), statusType: ['change_shipping_status'] } },
+		options: [
+			{ name: 'Delivered', value: 'delivered' },
+			{ name: 'Shipped', value: 'shipped' },
+			{ name: 'Unshippable', value: 'unshippable' },
+			{ name: 'Unshipped', value: 'unshipped' },
+		],
+		routing: { send: { type: 'body', property: 'statuses.shipping_status' } },
+	},
+	{
+		displayName: 'Adjust Stock',
+		name: 'manageStock',
+		type: 'boolean',
+		default: true,
+		displayOptions: { show: show(['updateStatus']) },
+		description: 'Whether FluentCart should change stock levels for the new status (for example, return stock on cancel)',
+		routing: { send: { type: 'body', property: 'manage_stock' } },
+	},
+	{
+		displayName: 'Additional Fields',
+		name: 'markPaidFields',
+		type: 'collection',
+		placeholder: 'Add Field',
+		default: {},
+		displayOptions: { show: show(['markAsPaid']) },
+		options: [
+			{
+				displayName: 'Note',
+				name: 'note',
+				type: 'string',
+				default: '',
+				placeholder: 'e.g. Bank transfer received',
+				description: 'Note added to the order',
+				routing: { send: { type: 'body', property: 'mark_paid_note' } },
+			},
+			{
+				displayName: 'Payment Method',
+				name: 'paymentMethod',
+				type: 'string',
+				default: 'offline_payment',
+				placeholder: 'e.g. offline_payment',
+				description: "FluentCart's key for the payment method. Default: offline_payment.",
+				routing: { send: { type: 'body', property: 'payment_method' } },
+			},
+			{
+				displayName: 'Payment Reference',
+				name: 'reference',
+				type: 'string',
+				default: '',
+				placeholder: 'e.g. CHK-12345',
+				description: 'Your reference for the payment, such as a cheque or bank transfer number',
+				routing: { send: { type: 'body', property: 'vendor_charge_id' } },
+			},
+		],
+	},
+	{
+		displayName: 'Amount (Cents)',
+		name: 'amount',
+		type: 'number',
+		required: true,
+		default: 0,
+		typeOptions: { minValue: 1 },
+		placeholder: 'e.g. 2500',
+		displayOptions: { show: show(['refund']) },
+		description: 'Amount to refund in the smallest currency unit, as FluentCart stores it: 2500 refunds 25.00',
+		routing: { send: { type: 'body', property: 'refund_info.amount' } },
+	},
+	{
+		displayName: 'Additional Fields',
+		name: 'refundFields',
+		type: 'collection',
+		placeholder: 'Add Field',
+		default: {},
+		displayOptions: { show: show(['refund']) },
+		options: [
+			{
+				displayName: 'Cancel Subscription',
+				name: 'cancelSubscription',
+				type: 'boolean',
+				default: false,
+				description: "Whether to also cancel the order's subscription",
+				routing: { send: { type: 'body', property: 'refund_info.cancelSubscription' } },
+			},
+			{
+				displayName: 'Transaction ID',
+				name: 'transactionId',
+				type: 'number',
+				default: 0,
+				description:
+					"ID of the payment transaction to refund. Leave empty to refund the order's latest paid transaction.",
+				routing: {
+					send: {
+						type: 'body',
+						property: 'refund_info.transaction_id',
+						value: '={{ $value || undefined }}',
+					},
+				},
+			},
+		],
+	},
 	...getManyFields(show(['getAll'])),
 	{
 		displayName: 'Filters',
