@@ -55,6 +55,7 @@ export function orderLabel(record: IDataObject): string {
 export const listSearch = {
 	searchOrders: makeSearch('/orders', 'orders.data', orderLabel),
 	searchCustomers: makeSearch('/customers', 'customers.data', personName),
+	searchCoupons: makeSearch('/coupons', 'coupons.data', (r) => `${String(r.title)} (${String(r.code)})`),
 	searchProducts: makeSearch('/products', 'products.data', (r) => String(r.post_title), {}, false, 'ID'),
 };
 
