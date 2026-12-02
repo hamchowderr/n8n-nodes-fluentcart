@@ -4,6 +4,7 @@ import { couponFields, couponOperations } from './resources/coupon';
 import { customerFieldsDescription, customerOperations } from './resources/customer';
 import { orderFields, orderOperations } from './resources/order';
 import { productFields, productOperations } from './resources/product';
+import { subscriptionFields, subscriptionOperations } from './resources/subscription';
 
 export class Fluentcart implements INodeType {
 	description: INodeTypeDescription = {
@@ -13,7 +14,7 @@ export class Fluentcart implements INodeType {
 		group: ['transform'],
 		version: 1,
 		subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
-		description: 'Manage orders, customers, products and coupons in FluentCart',
+		description: 'Manage orders, customers, products, coupons and subscriptions in FluentCart',
 		defaults: {
 			name: 'FluentCart',
 		},
@@ -41,6 +42,7 @@ export class Fluentcart implements INodeType {
 					{ name: 'Customer', value: 'customer' },
 					{ name: 'Order', value: 'order' },
 					{ name: 'Product', value: 'product' },
+					{ name: 'Subscription', value: 'subscription' },
 				],
 				default: 'order',
 			},
@@ -52,6 +54,8 @@ export class Fluentcart implements INodeType {
 			...orderFields,
 			productOperations,
 			...productFields,
+			subscriptionOperations,
+			...subscriptionFields,
 		],
 	};
 

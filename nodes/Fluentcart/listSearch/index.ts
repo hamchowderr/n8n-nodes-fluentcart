@@ -41,8 +41,7 @@ function makeSearch(
 }
 
 export function personName(record: IDataObject): string {
-	const name =
-		record.full_name || [record.first_name, record.last_name].filter(Boolean).join(' ');
+	const name = record.full_name || [record.first_name, record.last_name].filter(Boolean).join(' ');
 	return name ? `${String(name)} (${String(record.email)})` : String(record.email ?? '');
 }
 
@@ -55,8 +54,22 @@ export function orderLabel(record: IDataObject): string {
 export const listSearch = {
 	searchOrders: makeSearch('/orders', 'orders.data', orderLabel),
 	searchCustomers: makeSearch('/customers', 'customers.data', personName),
-	searchCoupons: makeSearch('/coupons', 'coupons.data', (r) => `${String(r.title)} (${String(r.code)})`),
-	searchProducts: makeSearch('/products', 'products.data', (r) => String(r.post_title), {}, false, 'ID'),
+	searchCoupons: makeSearch(
+		'/coupons',
+		'coupons.data',
+		(r) => `${String(r.title)} (${String(r.code)})`,
+	),
+	searchSubscriptions: makeSearch('/subscriptions', 'data.data', (r) =>
+		`#${String(r.id)} ${String(r.item_name ?? '')}`.trim(),
+	),
+	searchProducts: makeSearch(
+		'/products',
+		'products.data',
+		(r) => String(r.post_title),
+		{},
+		false,
+		'ID',
+	),
 };
 
 export const loadOptions = {
