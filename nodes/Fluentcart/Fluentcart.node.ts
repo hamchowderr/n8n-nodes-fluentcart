@@ -2,6 +2,7 @@ import { NodeConnectionTypes, type INodeType, type INodeTypeDescription } from '
 import { listSearch, loadOptions } from './listSearch';
 import { couponFields, couponOperations } from './resources/coupon';
 import { customerFieldsDescription, customerOperations } from './resources/customer';
+import { licenseFields, licenseOperations } from './resources/license';
 import { orderFields, orderOperations } from './resources/order';
 import { productFields, productOperations } from './resources/product';
 import { subscriptionFields, subscriptionOperations } from './resources/subscription';
@@ -40,6 +41,7 @@ export class Fluentcart implements INodeType {
 				options: [
 					{ name: 'Coupon', value: 'coupon' },
 					{ name: 'Customer', value: 'customer' },
+					{ name: 'License (Pro)', value: 'license' },
 					{ name: 'Order', value: 'order' },
 					{ name: 'Product', value: 'product' },
 					{ name: 'Subscription', value: 'subscription' },
@@ -50,6 +52,8 @@ export class Fluentcart implements INodeType {
 			...couponFields,
 			customerOperations,
 			...customerFieldsDescription,
+			licenseOperations,
+			...licenseFields,
 			orderOperations,
 			...orderFields,
 			productOperations,
