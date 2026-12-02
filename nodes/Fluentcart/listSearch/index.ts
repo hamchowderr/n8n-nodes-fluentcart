@@ -1,4 +1,11 @@
-import type { IDataObject, ILoadOptionsFunctions, INodeListSearchItems, INodeListSearchResult } from 'n8n-workflow';
+import type {
+	IDataObject,
+	ILoadOptionsFunctions,
+	INodeListSearchItems,
+	INodeListSearchResult,
+	INodePropertyOptions,
+} from 'n8n-workflow';
+import { pathSegment } from '../shared/connection';
 import { fluentApiRequest, getPath } from '../shared/transport';
 
 const SEARCH_PAGE_SIZE = 50;
@@ -48,4 +55,30 @@ export function orderLabel(record: IDataObject): string {
 export const listSearch = {
 	searchOrders: makeSearch('/orders', 'orders.data', orderLabel),
 	searchCustomers: makeSearch('/customers', 'customers.data', personName),
+	searchProducts: makeSearch('/products', 'products.data', (r) => String(r.post_title), {}, false, 'ID'),
+};
+
+export const loadOptions = {
+	/** The variants of the product chosen in 'Product'. */
+	async getProductVariants(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
+		const productId = this.getCurrentNodeParameter('productId', { extractValue: true });
+		if (productId === undefined || productId === '') return [];
+		const response = await fluentApiRequest.call(
+			this,
+			'GET',
+			`/products/${pathSegment(productId)}`,
+			{ 'with[]': 'variants' },
+		);
+		const variants =
+			(getPath(response, 'product.variants') as IDataObject[] | undefined) ??
+			(getPath(response, 'product.detail.variants') as IDataObject[] | undefined) ??
+			[];
+		return variants
+			.map((variant) => ({
+				name: String(variant.variation_title ?? `Variant ${String(variant.id)}`),
+				value: String(variant.id),
+				description: variant.sku ? `SKU: ${String(variant.sku)}` : undefined,
+			}))
+			.sort((a, b) => a.name.localeCompare(b.name));
+	},
 };
