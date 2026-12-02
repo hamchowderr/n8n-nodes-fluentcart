@@ -213,3 +213,26 @@ describe('fillFromRecord', () => {
 		).rejects.toThrow(/without 'parent_order_id'/);
 	});
 });
+
+describe('keepCurrentValue with several fields', () => {
+	it('reads once and fills only what is missing', async () => {
+		const { ctx, request } = context({ customerId: rl('id', '12') }, [
+			{
+				statusCode: 200,
+				body: { customer: { email: 'old@example.com', first_name: 'Sarah', last_name: 'J' } },
+			},
+		]);
+		const out = await keepCurrentValue('/customers/{customerId}', 'customer', '', [
+			'email',
+			'first_name',
+			'last_name',
+		]).call(ctx, { url: '/customers/12', body: { first_name: 'Nathan', city: 'Berlin' } });
+		expect(out.body).toEqual({
+			first_name: 'Nathan',
+			city: 'Berlin',
+			email: 'old@example.com',
+			last_name: 'J',
+		});
+		expect(request).toHaveBeenCalledOnce();
+	});
+});
