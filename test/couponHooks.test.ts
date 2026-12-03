@@ -1,6 +1,10 @@
 import type { IDataObject, IExecuteSingleFunctions, INode } from 'n8n-workflow';
 import { describe, expect, it, vi } from 'vitest';
-import { keepCouponRequiredFields, toRequestValue } from '../nodes/Fluentcart/resources/coupon/hooks';
+import {
+	keepCouponRequiredFields,
+	toRequestConditions,
+	toRequestValue,
+} from '../nodes/Fluentcart/resources/coupon/hooks';
 
 const node: INode = {
 	id: 'node-1',
@@ -63,7 +67,46 @@ describe('keepCouponRequiredFields', () => {
 			status: 'active',
 			stackable: 'no',
 			show_on_checkout: 'yes',
+			conditions: {},
 		});
 		expect(request.mock.calls[0][1]).toMatchObject({ url: '/coupons/5' });
+	});
+
+	it('keeps the stored conditions under the changed ones', async () => {
+		const { ctx } = context({
+			coupon: {
+				title: 'Summer',
+				code: 'SUMMER',
+				type: 'percentage',
+				amount: 15,
+				status: 'active',
+				stackable: 'no',
+				show_on_checkout: 'no',
+				conditions: {
+					min_purchase_amount: 700,
+					max_discount_amount: 300,
+					max_purchase_amount: 100,
+					max_uses: 4,
+					buy_quantity: null,
+				},
+			},
+		});
+		const out = await keepCouponRequiredFields.call(ctx, {
+			url: '/coupons/5',
+			body: { conditions: { max_uses: 9 } },
+		});
+		expect((out.body as { conditions: unknown }).conditions).toEqual({
+			min_purchase_amount: 7,
+			max_discount_amount: 3,
+			max_purchase_amount: 100,
+			max_uses: 9,
+		});
+	});
+});
+
+describe('toRequestConditions', () => {
+	it('returns nothing for a missing or odd value', () => {
+		expect(toRequestConditions(undefined)).toEqual({});
+		expect(toRequestConditions([])).toEqual({});
 	});
 });
