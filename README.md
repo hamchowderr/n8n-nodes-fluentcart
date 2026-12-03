@@ -81,11 +81,12 @@ SetEnvIf Authorization "(.*)" HTTP_AUTHORIZATION=$1
 
 **Behaviour worth knowing.**
 
-- **Refund** refunds the order's latest paid transaction unless you give a transaction ID. Turn on **Cancel Subscription** to cancel the order's subscription too.
-- **Update** for customers and coupons changes only the fields you set. FluentCart validates an update like a create, so the node reads the record first and resends the required values you didn't change.
+- **Refund** refunds the order's latest paid transaction unless you give a transaction ID. Turn on **Cancel Subscription** to cancel the order's subscription too. If the payment gateway can't return the money (for example, a cash payment), turn on **Record Locally Only** to record the refund in FluentCart after returning the money another way.
+- Customer **Create** needs a **Full Name**. FluentCart splits it into first and last name at the last space. On **Update**, a changed first or last name is sent the same way.
+- **Update** for customers and coupons changes only the fields you set. FluentCart validates an update like a create and resets coupon conditions it doesn't get, so the node reads the record first and resends the values you didn't change.
 - Subscription actions only need the subscription. The node looks up its parent order, which FluentCart's routes need.
 - Subscription **Update** works on manual subscriptions only; FluentCart rejects it for subscriptions billed by a payment gateway.
-- Product **Create** makes the product with one default variant and no price. Set prices in FluentCart.
+- Product **Create** makes a draft product without a variant or price (FluentCart 2.3.3). Open it in FluentCart and set its pricing before you sell, stock or duplicate it.
 - **Delete** returns `{ "deleted": true }`. Deleting a subscription order also deletes its renewals and subscriptions.
 
 **Example workflows.**

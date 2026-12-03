@@ -88,13 +88,21 @@ FluentCart has a "Webhook" integration feed (global feeds API, `POST /integratio
 
 ## 6. To verify on a live store (FluentCart free and Pro)
 
-1. `GET /address-info/countries` works as the credential test for a non-admin FluentCart role, and fails with 401 on a bad password.
-2. Method override (`X-HTTP-Method-Override`) is honoured for PUT and DELETE.
-3. Admin URL format for customers, coupons, subscriptions and licenses (`#/customers/{id}/view` …); orders and products are confirmed by the docs.
-4. List search for subscriptions and licenses accepts `search`; subscription list really is `data.data`.
-5. Refund: which transaction to use, and that the amount is in cents as the spec says.
-6. Order status values (`canceled` spelling), shipping status values (`unshipped` vs the `unfulfilled` in one example).
-7. Licensing routes return 404 `rest_no_route` without Pro (and not a 500 from the missing table).
-8. Webhook feed: create it through `/integration/global-feeds/settings`, list its events, check for a signature or secret header.
-9. Customer update without `email` (is it really required on update?).
-10. Coupons: responses spell the percentage type `percent` (requests take `percentage`) and hold fixed amounts in cents; Update converts both when it resends a stored value. Check, and check whether an update without `conditions` keeps or clears the stored conditions.
+Checked on 2026-12-03 against the shared test store (nodes-lab.anypress.site, FluentCart 2.3.3 free, test mode, cash payment) with direct API calls. Each answer below is what the store did.
+
+1. ✅ `GET /address-info/countries` answers 200 for an Administrator and 401 on a bad password. A non-admin FluentCart role needs Pro; still open.
+2. ✅ `X-HTTP-Method-Override: DELETE` on a POST deleted a coupon.
+3. ⬜ Admin URL format for customers, coupons, subscriptions and licenses: not checked (needs the admin UI).
+4. ✅ Subscription list is `data.data` and accepts `search`. The store has no subscriptions, so the actions (Cancel, Charge Now, Skip Renewal, Update) are still unchecked.
+5. ✅ Refund `amount` is in cents (`1000` refunded 10.00). A paid charge is `status: succeeded`, `transaction_type: charge` (not `paid` / `payment`). A gateway that can't refund (here, a charge with no gateway) answers 422 `gateway_unavailable` with `can_force_local: true`; resending with `refund_info.force_local: true` records the refund locally. The node now picks `succeeded`/`charge` and has 'Record Locally Only'.
+6. ✅ Order status `completed` and shipping status `shipped` set through `PUT /orders/{id}/statuses`; a new order has shipping status `unshipped`. `canceled` not tried.
+7. ✅ Licensing routes return 404 `rest_no_route` without Pro.
+8. ⬜ Webhook feed: not checked (issue `fluentcart-99s`).
+9. ❌ The spec is wrong about customers. Create and Update require `full_name` (the spec marks only `email`), and FluentCart builds `first_name` / `last_name` from it, splitting at the last space and ignoring any `first_name` / `last_name` sent. Update also requires `email`, and it reports the customer's own unchanged email as "Email already exists" unless the body carries the customer `id`. The node now asks for 'Full Name' on Create, and Update sends `id` and joins `full_name` from the first and last name.
+10. ❌ Coupons: 2.3.3 stores the type as `percentage` (not `percent`). Fixed amounts, `min_purchase_amount` and `max_discount_amount` are stored in cents; `max_purchase_amount` is stored as sent. Update replaces the whole `conditions` object and resets every condition it doesn't get, even when `conditions` is left out. The node now resends the stored conditions under the user's changes.
+
+Also found:
+
+- `POST /products` creates the post but no variation or product details (`variant: null, product_details: null`), although the spec says a default variation is created. Duplicate then fails on such a product with a SQL error (`min_price cannot be null`). Duplicating a store-made product works. Products made through the API need their pricing set in FluentCart; reported in the README.
+- `PUT /products/{id}/update-inventory/{variant}` answers 200 with only a `message` ("Stock Management module is disabled…") when the module is off. The node's 200-with-only-message check turns it into an error.
+- `POST /orders` works with `customer_id`, `order_items[{post_id, object_id, quantity}]` and `payment_method` (useful for issue `fluentcart-vdc`); prices are not filled in from the variant.
