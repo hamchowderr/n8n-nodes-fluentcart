@@ -10,11 +10,15 @@ import {
 	operationRouting,
 	simplifyField,
 } from '../../shared/routing';
+import { addCustomerId, buildFullName } from './hooks';
 
 const show = (operation: string[]) => ({ resource: ['customer'], operation });
 const CUSTOMER_PATH = '/customers/{customerId}';
 
-/** FluentCart validates an update like a create: these are sent every time. */
+/**
+ * FluentCart validates an update like a create: these are sent every time.
+ * The name goes as `full_name`, built from the first and last name.
+ */
 const REQUIRED_ON_UPDATE = ['email', 'first_name', 'last_name'];
 
 export const customerOperations: INodeProperties = {
@@ -82,7 +86,11 @@ export const customerOperations: INodeProperties = {
 				path: CUSTOMER_PATH,
 				rootProperty: 'data',
 				simplifyFields: CUSTOMER_SIMPLE_FIELDS,
-				preSend: [keepCurrentValue(CUSTOMER_PATH, 'customer', '', REQUIRED_ON_UPDATE)],
+				preSend: [
+					keepCurrentValue(CUSTOMER_PATH, 'customer', '', REQUIRED_ON_UPDATE),
+					buildFullName,
+					addCustomerId,
+				],
 			}),
 		},
 	],
@@ -110,15 +118,19 @@ function customerFields(forUpdate: boolean): INodeProperties[] {
 		text('City', 'city', 'city', 'e.g. Berlin'),
 		text('Country', 'country', 'country', 'e.g. DE', 'Two-letter country code'),
 		...(forUpdate ? [text('Email', 'email', 'email', 'e.g. nathan@example.com')] : []),
-		text('First Name', 'firstName', 'first_name', 'e.g. Nathan'),
-		text(
-			'Full Name',
-			'fullName',
-			'full_name',
-			'e.g. Nathan Smith',
-			'Use instead of first and last name when the store asks for a full name. FluentCart splits it.',
-		),
-		text('Last Name', 'lastName', 'last_name', 'e.g. Smith'),
+		...(forUpdate
+			? [
+					text('First Name', 'firstName', 'first_name', 'e.g. Nathan'),
+					text(
+						'Full Name',
+						'fullName',
+						'full_name',
+						'e.g. Nathan Smith',
+						"FluentCart splits it into first and last name at the last space. It replaces 'First Name' and 'Last Name'; leave it empty to use those.",
+					),
+					text('Last Name', 'lastName', 'last_name', 'e.g. Smith'),
+				]
+			: []),
 		{
 			...text('Notes', 'notes', 'notes', 'e.g. Prefers email', 'Internal notes about the customer'),
 			typeOptions: { rows: 3 },
@@ -141,6 +153,17 @@ export const customerFieldsDescription: INodeProperties[] = [
 	{ ...customerLocator, displayOptions: { show: show(['get', 'getOrders', 'update']) } },
 	{
 		...text('Email', 'email', 'email', 'e.g. nathan@example.com'),
+		required: true,
+		displayOptions: { show: show(['create']) },
+	},
+	{
+		...text(
+			'Full Name',
+			'fullName',
+			'full_name',
+			'e.g. Nathan Smith',
+			'FluentCart splits it into first and last name at the last space',
+		),
 		required: true,
 		displayOptions: { show: show(['create']) },
 	},
