@@ -3,9 +3,14 @@ import { NodeOperationError } from 'n8n-workflow';
 import { resolvePath } from '../../shared/routing';
 import { fluentApiRequest, getPath } from '../../shared/transport';
 
+const PAID_STATUSES = ['succeeded', 'paid'];
+const CHARGE_TYPES = ['charge', 'payment'];
+
 /**
  * preSend for Refund: FluentCart refunds one transaction. When 'Transaction ID'
  * is left empty, the order's latest paid payment transaction is used.
+ * Live stores (2.3.3, verified 2026-12-03) mark a paid charge `succeeded` /
+ * `charge`; `paid` / `payment` are kept for older versions.
  */
 export async function chooseRefundTransaction(
 	this: IExecuteSingleFunctions,
@@ -20,7 +25,11 @@ export async function chooseRefundTransaction(
 	const response = await fluentApiRequest.call(this, 'GET', url, {}, undefined, { itemIndex });
 	const transactions = (getPath(response, 'order.transactions') as IDataObject[] | undefined) ?? [];
 	const payment = transactions
-		.filter((t) => t.status === 'paid' && (t.transaction_type ?? 'payment') === 'payment')
+		.filter(
+			(t) =>
+				PAID_STATUSES.includes(String(t.status)) &&
+				CHARGE_TYPES.includes(String(t.transaction_type ?? 'charge')),
+		)
 		.sort((a, b) => Number(b.id) - Number(a.id))[0];
 	if (!payment) {
 		throw new NodeOperationError(
