@@ -231,6 +231,21 @@ export const orderFields: INodeProperties[] = [
 				routing: { send: { type: 'body', property: 'refund_info.cancelSubscription' } },
 			},
 			{
+				displayName: 'Record Locally Only',
+				name: 'forceLocal',
+				type: 'boolean',
+				default: false,
+				description:
+					'Whether to record the refund in FluentCart without asking the payment gateway to return the money. Use it when the gateway cannot refund (for example, cash payments) and the money was returned another way. A local refund never cancels the subscription.',
+				routing: {
+					send: {
+						type: 'body',
+						property: 'refund_info.force_local',
+						value: '={{ $value || undefined }}',
+					},
+				},
+			},
+			{
 				displayName: 'Transaction ID',
 				name: 'transactionId',
 				type: 'number',
