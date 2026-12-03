@@ -42,8 +42,8 @@ describe('chooseRefundTransaction', () => {
 		const { ctx, request } = context({
 			order: {
 				transactions: [
-					{ id: 5, status: 'paid', transaction_type: 'payment' },
-					{ id: 8, status: 'paid', transaction_type: 'payment' },
+					{ id: 5, status: 'succeeded', transaction_type: 'charge' },
+					{ id: 8, status: 'succeeded', transaction_type: 'charge' },
 					{ id: 9, status: 'refunded', transaction_type: 'refund' },
 					{ id: 7, status: 'failed', transaction_type: 'payment' },
 				],
@@ -55,6 +55,17 @@ describe('chooseRefundTransaction', () => {
 		});
 		expect(out.body).toEqual({ refund_info: { amount: 100, transaction_id: 8 } });
 		expect(request.mock.calls[0][1]).toMatchObject({ method: 'GET', url: '/orders/42' });
+	});
+
+	it('accepts the older paid/payment spelling', async () => {
+		const { ctx } = context({
+			order: { transactions: [{ id: 3, status: 'paid', transaction_type: 'payment' }] },
+		});
+		const out = await chooseRefundTransaction.call(ctx, {
+			url: '/orders/42/refund',
+			body: { refund_info: {} },
+		});
+		expect(out.body).toEqual({ refund_info: { transaction_id: 3 } });
 	});
 
 	it('says so when nothing was paid', async () => {
