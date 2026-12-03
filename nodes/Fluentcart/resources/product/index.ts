@@ -16,7 +16,7 @@ export const productOperations: INodeProperties = {
 			name: 'Create',
 			value: 'create',
 			action: 'Create product',
-			description: 'Add a new product with one default variant. Set prices in FluentCart.',
+			description: 'Add a draft product. Set its pricing in FluentCart before you sell it.',
 			routing: operationRouting({ method: 'POST', path: '/products', rootProperty: 'data' }),
 		},
 		{
