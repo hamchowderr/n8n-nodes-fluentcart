@@ -14,9 +14,15 @@ export const COUPON_REQUIRED = [
 ] as const;
 
 /**
+ * Condition amounts FluentCart stores in cents but takes in store currency.
+ * `max_purchase_amount` is stored as sent (verified on 2.3.3, 2026-12-03).
+ */
+const CONDITION_CENTS = ['min_purchase_amount', 'max_discount_amount'];
+
+/**
  * Turns a stored coupon value into what the create/update endpoints accept.
- * Responses spell the percentage type `percent` and hold fixed amounts in
- * cents; requests take `percentage` and the amount in store currency.
+ * Fixed amounts are stored in cents and sent in store currency. Older
+ * versions spell the percentage type `percent`; 2.3.3 stores `percentage`.
  */
 export function toRequestValue(key: string, coupon: IDataObject): unknown {
 	const value = coupon[key];
@@ -27,9 +33,23 @@ export function toRequestValue(key: string, coupon: IDataObject): unknown {
 	return value;
 }
 
+/** Turns stored coupon conditions into what the update endpoint accepts. */
+export function toRequestConditions(conditions: unknown): IDataObject {
+	if (!conditions || typeof conditions !== 'object' || Array.isArray(conditions)) return {};
+	const out: IDataObject = {};
+	for (const [key, value] of Object.entries(conditions as IDataObject)) {
+		if (value === null || value === undefined) continue;
+		out[key] = CONDITION_CENTS.includes(key) ? Number(value) / 100 : value;
+	}
+	return out;
+}
+
 /**
  * preSend for Update: reads the coupon and sends the required fields the
  * user didn't set, so the update only changes what the user chose.
+ * FluentCart replaces the whole `conditions` object on update and resets
+ * every condition it doesn't get, so the stored conditions are sent too,
+ * with the user's changes on top.
  */
 export async function keepCouponRequiredFields(
 	this: IExecuteSingleFunctions,
@@ -37,7 +57,6 @@ export async function keepCouponRequiredFields(
 ): Promise<IHttpRequestOptions> {
 	const body = { ...((requestOptions.body as IDataObject) ?? {}) };
 	const missing = COUPON_REQUIRED.filter((key) => body[key] === undefined || body[key] === '');
-	if (missing.length === 0) return requestOptions;
 	const { url } = await resolvePath.call(this, '/coupons/{couponId}');
 	const response = await fluentApiRequest.call(this, 'GET', url, {}, undefined, {
 		itemIndex: this.getItemIndex(),
@@ -47,5 +66,9 @@ export async function keepCouponRequiredFields(
 		const value = toRequestValue(key, coupon);
 		if (value !== undefined && value !== null) body[key] = value;
 	}
+	body.conditions = {
+		...toRequestConditions(coupon.conditions),
+		...((body.conditions as IDataObject | undefined) ?? {}),
+	};
 	return { ...requestOptions, body };
 }
