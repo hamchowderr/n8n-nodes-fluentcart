@@ -66,7 +66,7 @@ describe('operation copy follows the n8n UX guidelines', () => {
 		expect(names).toEqual([...names].sort());
 	});
 
-	it('lists every resource\'s operations alphabetically', () => {
+	it("lists every resource's operations alphabetically", () => {
 		for (const property of operations) {
 			const names = (property.options as INodePropertyOptions[]).map((o) => o.name);
 			expect(names).toEqual([...names].sort());
@@ -92,7 +92,9 @@ describe('parameters follow the n8n UX guidelines', () => {
 	});
 
 	it('placeholders start with "e.g."', () => {
-		for (const prop of all.filter((p) => typeof p.placeholder === 'string' && p.type === 'string')) {
+		for (const prop of all.filter(
+			(p) => typeof p.placeholder === 'string' && p.type === 'string',
+		)) {
 			expect(prop.placeholder, prop.name).toMatch(/^e\.g\. /);
 		}
 	});
@@ -114,5 +116,28 @@ describe('node description', () => {
 
 	it('never sends a base URL of its own (the credential builds it)', () => {
 		expect(description.requestDefaults?.baseURL).toBeUndefined();
+	});
+});
+
+describe('customer requests follow the documented body', () => {
+	const customer = description.properties.filter(
+		(property) => property.displayOptions?.show?.resource?.[0] === 'customer',
+	);
+
+	it('requires only the email on Create, as the vendor OpenAPI does', () => {
+		const required = customer
+			.filter(
+				(property) =>
+					property.required && property.displayOptions?.show?.operation?.includes('create'),
+			)
+			.map((property) => property.name);
+		expect(required).toEqual(['email']);
+	});
+
+	it('sends no customer id in the Update body', () => {
+		const update = rows.find((row) => row.resource === 'customer' && row.operation === 'update');
+		const names = (update?.option.routing?.send?.preSend ?? []).map((fn) => fn.name);
+		expect(names).not.toContain('addCustomerId');
+		expect(names).not.toContain('buildFullName');
 	});
 });

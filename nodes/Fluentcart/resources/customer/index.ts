@@ -12,16 +12,12 @@ import {
 	operationRouting,
 	outputFields,
 } from '../../shared/routing';
-import { addCustomerId, buildFullName } from './hooks';
 
 const show = (operation: string[]) => ({ resource: ['customer'], operation });
 const CUSTOMER_PATH = '/customers/{customerId}';
 
-/**
- * FluentCart validates an update like a create: these are sent every time.
- * The name goes as `full_name`, built from the first and last name.
- */
-const REQUIRED_ON_UPDATE = ['email', 'first_name', 'last_name'];
+/** FluentCart requires the email on every update (vendor OpenAPI, updateCustomer). */
+const REQUIRED_ON_UPDATE = ['email'];
 
 export const customerOperations: INodeProperties = {
 	displayName: 'Operation',
@@ -88,11 +84,7 @@ export const customerOperations: INodeProperties = {
 				path: CUSTOMER_PATH,
 				rootProperty: 'data',
 				simplifyFields: CUSTOMER_SIMPLE_FIELDS,
-				preSend: [
-					keepCurrentValue(CUSTOMER_PATH, 'customer', '', REQUIRED_ON_UPDATE),
-					buildFullName,
-					addCustomerId,
-				],
+				preSend: [keepCurrentValue(CUSTOMER_PATH, 'customer', '', REQUIRED_ON_UPDATE)],
 			}),
 		},
 	],
@@ -130,31 +122,21 @@ function customerFields(forUpdate: boolean): INodeProperties[] {
 					),
 				]
 			: []),
-		...(forUpdate
-			? [
-					text(
-						'First Name',
-						'firstName',
-						'first_name',
-						'e.g. Nathan',
-						"Used when 'Full Name' is empty",
-					),
-					text(
-						'Full Name',
-						'fullName',
-						'full_name',
-						'e.g. Nathan Smith',
-						"FluentCart splits it into first and last name at the last space. It replaces 'First Name' and 'Last Name'; leave it empty to use those.",
-					),
-					text(
-						'Last Name',
-						'lastName',
-						'last_name',
-						'e.g. Smith',
-						"Used when 'Full Name' is empty",
-					),
-				]
-			: []),
+		text(
+			'First Name',
+			'firstName',
+			'first_name',
+			'e.g. Nathan',
+			'Required when the store checkout asks for first and last name instead of a full name',
+		),
+		text(
+			'Full Name',
+			'fullName',
+			'full_name',
+			'e.g. Nathan Smith',
+			'Required when the store checkout asks for a full name (the default). FluentCart splits it into first and last name at the last space.',
+		),
+		text('Last Name', 'lastName', 'last_name', 'e.g. Smith', "The customer's last name"),
 		{
 			...text('Notes', 'notes', 'notes', 'e.g. Prefers email', 'Internal notes about the customer'),
 			typeOptions: { rows: 3 },
@@ -188,17 +170,6 @@ export const customerFieldsDescription: INodeProperties[] = [
 			'email',
 			'e.g. nathan@example.com',
 			'Email address of the new customer. It must not belong to another customer.',
-		),
-		required: true,
-		displayOptions: { show: show(['create']) },
-	},
-	{
-		...text(
-			'Full Name',
-			'fullName',
-			'full_name',
-			'e.g. Nathan Smith',
-			'FluentCart splits it into first and last name at the last space',
 		),
 		required: true,
 		displayOptions: { show: show(['create']) },
