@@ -39,7 +39,8 @@
       "dist/credentials/FluentcartApi.credentials.js"
     ],
     "nodes": [
-      "dist/nodes/Fluentcart/Fluentcart.node.js"
+      "dist/nodes/Fluentcart/Fluentcart.node.js",
+      "dist/nodes/FluentcartTrigger/FluentcartTrigger.node.js"
     ]
   },
   "devDependencies": {
