@@ -1,0 +1,99 @@
+# FluentCart REST API: build contract for `n8n-nodes-fluentcart`
+
+Researched 2026-12-02 from the vendor's docs repo. Nothing here is verified on a live store yet; §6 lists what has to be.
+
+## 0. Sources
+
+| Tag | Source | Notes |
+|---|---|---|
+| [SPEC] | `github.com/WPManageNinja/fluent-cart-dev-docs`, `public/openapi/<module>/<operation>.json`, commit `c1ad093` (2026-11-23) | One OpenAPI 3 file per operation, 449 operations. Source of truth. Extracted into `fluentcart-operations.json` (fields: `g` module, `id` operationId, `m` method, `p` path, `t` title, `d` first line of the description, `perm` FluentCart permission, `pro`, `params` as `in:name*(type|enum)`, `body` and `resp` as key outlines, `codes`). |
+| [DOCS] | Same repo, `docs/api/*.md`, `docs/modules/*.md`, `docs/database/schema.md` | Hand-written. Older than the spec in places (e.g. `docs/api/index.md` still says `fluent-cart/v1`). Used for which modules are Pro and for column enums. |
+| [PACK] | Chowderr's "WPManageNinja n8n Nodes" reference pack (2026-11-30), §2 to §5 | Shared WPFluent rules and the build order. |
+| [TPL] | `hamchowderr/n8n-nodes-fluentcrm` | The template: credential, request layer, error mapper, paginator, polling trigger, checklist. |
+
+To refresh: clone the docs repo, run the extractor again (it lives in the FluentCart thread's history; it reads every file under `public/openapi/`, keeps the fields above and flags Pro from "Requires FluentCart Pro" plus the Licensing, Order Bumps and Roles & Permissions modules), and diff the JSON.
+
+## 1. Connection and auth
+
+- Base: `https://{site}/wp-json/fluent-cart/v2`. [SPEC servers] No constant to change the namespace was found in the docs.
+- Auth: WordPress application password over HTTP Basic. The username is the WP login. HTTPS required by WordPress for application passwords. Cookie + nonce works only inside wp-admin. The docs mention OAuth through third-party WordPress plugins; not offered (F7: WordPress has no OAuth of its own). [DOCS api/authentication.md]
+- Plain permalinks: `/?rest_route=/fluent-cart/v2/...`. Method override: PUT/PATCH/DELETE as POST with `X-HTTP-Method-Override` (WPFluent). [PACK §2] Both come from the template credential.
+- Credential test: `GET /address-info/countries`, access policy `UserPolicy`, the lowest check in the spec, and it proves FluentCart is active (route exists). [SPEC dashboard/get-countries] Alternative if UserPolicy turns out to need more: `GET /dashboard/stats` (`dashboard_stats/view`).
+- Permissions: FluentCart's own, per operation (`orders/view`, `orders/manage`, `orders/manage_statuses`, `orders/can_refund`, `orders/delete`, `customers/view|manage|delete`, `products/view|create|edit|delete`, `coupons/view|manage|delete`, `subscriptions/view|manage`, `licenses/view|manage|delete`, `reports/view`, `store/settings`, `is_super_admin`, …). 127 operations name none. Custom roles (Shop Manager, Product Manager, Order Manager …) are FluentCart Pro. [SPEC, DOCS roles-permissions.md]
+
+## 2. Shapes every request shares
+
+- Pagination: `page` and `per_page` (default 10, max 200) in the query. Lists are a Laravel paginator (`total`, `per_page`, `current_page`, `last_page`, `data`, links) inside a key named after the resource: `orders`, `customers`, `products`, `coupons`, `licenses`. Exception: subscriptions use `data` (so records are at `data.data`). [SPEC list-*]
+- Sorting: `sort_by` (a fillable column) and `sort_type` (`asc`/`desc`). Tabs: `active_view`. Free text: `search` (orders also accept operator syntax such as `id > 5`). Advanced filters (`filter_type=advanced`, `advanced_filters` JSON) need Pro. [SPEC list-orders]
+- Money: integers in cents in every response and in refund amounts. Coupon `amount` (fixed type) and coupon condition amounts are sent in store currency and FluentCart converts them. [SPEC create-coupon, refund-order]
+- Dates: UTC. [PACK §2]
+- Errors: 401 bad credentials, 403 missing permission (WordPress `{code, message, data:{status}}`), 422 validation (`{message, errors}` or a field → rule → message map), 404 `rest_no_route` when a route isn't registered (Pro off). Some operations answer a failure with 200 and only `message`. All handled by `shared/errors.ts`. [SPEC responses, PACK §2]
+- Records: products are WordPress posts (`ID`, `post_title`, `post_status` …) with a `detail` object and `variants`; everything else has a lowercase `id`.
+
+## 3. Resource → operation map
+
+Module sizes (operations, of which Pro): products 63, reports 54 (21), settings 39, orders 34, tax 27, licensing 26 (26), dashboard 22, shipping 19, subscriptions 19, customers 18, customer-profile 18, email-notification 15, labels-attributes 15, integration 12, coupons 12, pdf-templates 11, data-export 8, checkout 7, roles-permissions 7 (7), inventory 6, files 5, order-bumps 5 (5), saved-views 4, public-shop 3. Total 449, 61 Pro.
+
+`customer-profile`, `checkout` and `public-shop` are the shopper-facing API (the logged-in customer's own orders, cart and checkout). They act as the WordPress user in the credential, so they don't fit a store-automation node and are left out. Settings, tax, shipping, PDF templates and email notifications are store configuration; left out of the MVP.
+
+MVP (one beads issue per resource; the issue lists the exact fields):
+
+| Resource | Operation | Request | Notes |
+|---|---|---|---|
+| Order | Get | `GET /orders/{order_id}` | `order` |
+| | Get Many | `GET /orders` | `orders.data`; search, View (`active_view`), sort |
+| | Delete | `DELETE /orders/{order_id}` | also deletes renewals and subscriptions of a subscription order |
+| | Update Status | `PUT /orders/{order}/statuses` | `action` `change_order_status` (`completed`, `processing`, `on-hold`, `canceled`) or `change_shipping_status` (`unshipped`, `shipped`, `delivered`, `unshippable`), `manage_stock` |
+| | Mark as Paid | `POST /orders/{order}/mark-as-paid` | payment method, reference, note |
+| | Refund | `POST /orders/{order_id}/refund` | `refund_info: {transaction_id, amount (cents), cancelSubscription: "true"}`; transaction picked from the order |
+| | Change Customer | `POST /orders/{order_id}/change-customer` | `customer_id` |
+| Customer | Create | `POST /customers` | `email` required |
+| | Get | `GET /customers/{customerId}` | `customer` |
+| | Get Many | `GET /customers` | `customers.data` |
+| | Update | `PUT /customers/{customerId}` | `email` required on every update: keep the current one |
+| | Get Orders | `GET /customers/{customerId}/orders` | `orders.data` |
+| Product | Create | `POST /products` | `post_title`, `post_status`, `detail.fulfillment_type`; creates a default variant |
+| | Delete | `DELETE /products/{product}` | |
+| | Duplicate | `POST /products/{productId}/duplicate` | |
+| | Get | `GET /products/{product}` | `product` |
+| | Get Many | `GET /products` | `products.data`; View (`active_view`) |
+| | Update Stock | `PUT /products/{postId}/update-inventory/{variantId}` | `total_stock`, `available` |
+| Coupon | Create, Get, Get Many, Update, Delete | `/coupons`, `/coupons/{id}` | `coupon` / `coupons.data`; Update needs title, code, type, amount, status, stackable and show_on_checkout every time: read and merge |
+| Subscription | Get | `GET /subscriptions/{subscriptionOrderId}` | `subscription` |
+| | Get Many | `GET /subscriptions` | `data.data`; View (`active`, `pending`, `intended`, `paused`, `trialing`, `canceled`, `failing`, `expiring`, `expired`) |
+| | Cancel, Pause, Resume, Reactivate | `PUT /orders/{order}/subscriptions/{subscription}/<action>` | `{order}` is the subscription's `parent_order_id`, read first (`fillFromRecord`). Cancel needs `cancel_reason` |
+| License (Pro) | Get | `GET /licensing/licenses/{id}` | `license` |
+| | Get Many | `GET /licensing/licenses` | `licenses.data`; View (`active`, `expired`, `disabled`, `inactive`) |
+| | Update Status | `POST /licensing/licenses/{id}/update_status` | `status` |
+| | Update Limit | `POST /licensing/licenses/{id}/update_limit` | `limit` |
+| | Extend Validity | `POST /licensing/licenses/{id}/extend-validity` | `expiration_date` |
+| | Regenerate Key | `POST /licensing/licenses/{id}/regenerate-key` | |
+| | Delete | `DELETE /licensing/licenses/{id}/delete` | |
+| Trigger | New Order, New Customer, New Subscription; New License (Pro) | the list endpoints, `sort_by=id`, `sort_type=desc` | polling by highest ID seen |
+
+Later (separate issues): Order Create (`POST /orders` takes full line items; needs a design), customer addresses, product variants and pricing, labels, inventory, order bumps (Pro), reports, integration feeds, the webhook trigger.
+
+## 4. Gotchas
+
+- Subscription actions are addressed through the parent order (`/orders/{order}/subscriptions/{id}/…`) while Get uses `/subscriptions/{id}`. The node asks only for the subscription and reads its `parent_order_id`.
+- Coupon and customer updates are validated like creates (required fields on every update). Read the current record and merge, so Update changes only what the user set (`keepCurrentValue`).
+- `GET /orders/{order}/transactions` is documented with the same response as Get Order; the transactions are in `order.transactions`. Refund needs a transaction ID: the node takes it from the order's latest paid transaction unless the user gives one (unverified, §6).
+- Refund `amount` is in cents and `cancelSubscription` is the string `"true"`, not a boolean.
+- `docs/api/*.md` are older than the spec: they show `/wp-json/fluent-cart/v1` and fields that the spec no longer has.
+- Products: the `product` ID is the WordPress post ID (`ID`, uppercase). Variants have their own `id`.
+
+## 5. Trigger
+
+FluentCart has a "Webhook" integration feed (global feeds API, `POST /integration/global-feeds/settings` with `integration_name`), but the request body for a webhook feed, the events it fires and whether it signs requests are not in the spec. The trigger polls: each event is a list endpoint sorted by `id` descending, the cursor is the highest ID seen. A webhook mode (self-registering through the feeds API) is its own issue once §6 is answered.
+
+## 6. To verify on a live store (FluentCart free and Pro)
+
+1. `GET /address-info/countries` works as the credential test for a non-admin FluentCart role, and fails with 401 on a bad password.
+2. Method override (`X-HTTP-Method-Override`) is honoured for PUT and DELETE.
+3. Admin URL format for customers, coupons, subscriptions and licenses (`#/customers/{id}/view` …); orders and products are confirmed by the docs.
+4. List search for subscriptions and licenses accepts `search`; subscription list really is `data.data`.
+5. Refund: which transaction to use, and that the amount is in cents as the spec says.
+6. Order status values (`canceled` spelling), shipping status values (`unshipped` vs the `unfulfilled` in one example).
+7. Licensing routes return 404 `rest_no_route` without Pro (and not a 500 from the missing table).
+8. Webhook feed: create it through `/integration/global-feeds/settings`, list its events, check for a signature or secret header.
+9. Customer update without `email` (is it really required on update?).

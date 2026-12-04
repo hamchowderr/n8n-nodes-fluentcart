@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "embedded",
+  "dolt_database": "fluentcart",
+  "project_id": "4a77eaa7-3970-4a30-a2cf-a6520ef13bf8"
+}
