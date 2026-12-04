@@ -1,24 +1,123 @@
-# n8n-nodes-fluentcart
+<div align="center">
 
-This is an n8n community node. It lets you use [FluentCart](https://fluentcart.com/) in your n8n workflows.
+# 🛒 n8n-nodes-fluentcart
 
-FluentCart is a self-hosted e-commerce plugin for WordPress, made by WPManageNinja. This node talks to the FluentCart REST API on your own WordPress site. It is a community project, not affiliated with or endorsed by WPManageNinja.
+### Run your WordPress store from n8n: orders, customers, coupons, subscriptions and licenses.
 
-[n8n](https://n8n.io/) is a [fair-code licensed](https://docs.n8n.io/sustainable-use-license/) workflow automation platform.
+**An [n8n](https://n8n.io/) community node for [FluentCart](https://fluentcart.com/), the self-hosted e-commerce plugin for WordPress.** Refund an order, mark a bank transfer as paid, send a win-back coupon, skip a subscription renewal or start a workflow on every new order. It talks to the FluentCart REST API on your own site, with a WordPress application password.
 
-[Installation](#installation)
-[Operations](#operations)
-[Credentials](#credentials)
-[Compatibility](#compatibility)
-[Usage](#usage)
-[Resources](#resources)
-[Version history](#version-history)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](#-license)
+[![Status: alpha](https://img.shields.io/badge/status-alpha-orange)](#-roadmap)
+[![n8n community node](https://img.shields.io/badge/n8n-community%20node-EA4B71?logo=n8n&logoColor=white)](https://docs.n8n.io/integrations/community-nodes/)
+[![n8n 2.46.1+](https://img.shields.io/badge/n8n-2.46.1%2B-EA4B71)](#-compatibility)
+[![FluentCart 2.3+](https://img.shields.io/badge/FluentCart-2.3%2B-6C4CF1)](https://fluentcart.com/)
+[![WordPress](https://img.shields.io/badge/WordPress-application%20passwords-21759B?logo=wordpress&logoColor=white)](#-credentials)
 
-## Installation
+</div>
+
+---
+
+> **A community project.** This node is not affiliated with or endorsed by WPManageNinja, the makers of FluentCart. [n8n](https://n8n.io/) is a [fair-code licensed](https://docs.n8n.io/sustainable-use-license/) workflow automation platform.
+
+**Contents:** [What it does](#-what-it-does) · [Example](#-what-a-workflow-looks-like) · [Why](#-why-this-node) · [How it works](#-how-it-works) · [Installation](#-installation) · [Operations](#-operations) · [Credentials](#-credentials) · [Compatibility](#-compatibility) · [Usage](#-usage) · [FAQ](#-faq) · [Roadmap](#-roadmap) · [Resources](#-resources) · [Version history](#-version-history)
+
+## ⚡ What it does
+
+Two nodes and one credential:
+
+- **FluentCart** does things in your store: 36 operations across coupons, customers, licenses, orders, products and subscriptions. It is also usable as a tool by n8n AI agents.
+- **FluentCart Trigger** starts a workflow for each new order, customer, subscription or license.
+
+Pick any record from a searchable list, by ID, or by pasting its FluentCart admin URL, such as `https://example.com/wp-admin/admin.php?page=fluent-cart#/orders/42/view`.
+
+---
+
+## 💬 What a workflow looks like
+
+A bank notice comes in → the node finds the order → marks it paid.
+
+<details>
+<summary><b>"When a bank transfer arrives, mark the order paid"</b> (click to expand)</summary>
+
+**The workflow:**
+
+```
+Email Trigger (bank notice) → FluentCart: Order › Get Many (Search = invoice no.) → FluentCart: Order › Mark as Paid
+```
+
+**Order › Get Many** with Search `INV-42` returns the order, simplified:
+
+```json
+{
+  "id": 42,
+  "invoice_no": "INV-42",
+  "status": "on-hold",
+  "payment_status": "pending",
+  "total_amount": 2500,
+  "currency": "USD",
+  "customer_id": 7
+}
+```
+
+**Order › Mark as Paid** with the transfer reference in **Payment Reference**. The order then reads:
+
+```json
+{ "id": 42, "status": "processing", "payment_status": "paid", "total_paid": 2500 }
+```
+
+Money comes back in cents: `2500` is 25.00.
+
+</details>
+
+> Illustrative. Fields and values depend on your store and the options you choose.
+
+---
+
+## 🎯 Why this node?
+
+- **🧾 The store tasks you actually automate.** Refunds, mark as paid, status changes, coupons, subscription renewals, stock and Pro licenses, with no HTTP Request nodes to wire up.
+- **🧠 It handles FluentCart's quirks for you.** Updates read the record first, so you change one field without wiping the others. Subscription actions find the parent order for you. Refunds pick the paid payment on their own.
+- **💵 Clear about money.** Every money field says whether it takes cents or store currency.
+- **🔐 Your site, your keys.** WordPress application passwords over HTTPS. Nothing runs through a third party.
+- **⭐ Pro-aware.** Pro-only operations say so, and without FluentCart Pro you get a plain "needs FluentCart Pro" message, not a 404.
+- **✅ Built to n8n's verification rules.** No runtime dependencies, strict lint, declarative routing and unit tests. Checked against a live FluentCart store.
+
+---
+
+## 🧠 How it works
+
+```
+          n8n workflow  ·  AI agent tool
+                    │
+                    ▼
+   ┌──────────────────────────────────────┐
+   │  FluentCart node                     │  picks the route, fills IDs,
+   │  (declarative + small preSend hooks) │  reads before update, converts money
+   └──────────────────┬───────────────────┘
+                      │  HTTPS + Basic auth (application password)
+                      ▼
+   ┌──────────────────────────────────────┐
+   │  WordPress  /wp-json/fluent-cart/v2  │  your site
+   │  (or /?rest_route=… on plain links)  │
+   └──────────────────┬───────────────────┘
+                      │
+                      ▼
+           FluentCart: orders · customers
+           products · coupons · subscriptions
+           licenses (Pro)
+
+   FluentCart Trigger ── polls newest IDs on your schedule ──▶ one run per new record
+```
+
+---
+
+## 📦 Installation
 
 Follow the [installation guide](https://docs.n8n.io/integrations/community-nodes/installation/) in the n8n community nodes documentation. The package name is `n8n-nodes-fluentcart`.
 
-## Operations
+---
+
+## 🧰 Operations
 
 **FluentCart node**
 
@@ -31,20 +130,20 @@ Follow the [installation guide](https://docs.n8n.io/integrations/community-nodes
 | Product | Create, Delete, Duplicate, Get, Get Many, Update Stock |
 | Subscription | Cancel, Charge Now, Get, Get Many, Skip Renewal, Update |
 
-Records can be picked from a searchable list, by ID, or by pasting their FluentCart admin URL (for example `https://example.com/wp-admin/admin.php?page=fluent-cart#/orders/42/view`).
-
 **FluentCart Trigger** (polling)
 
-- New Order
 - New Customer
-- New Subscription
 - New License (FluentCart Pro)
+- New Order
+- New Subscription
 
 The trigger checks FluentCart on the schedule you set and starts the workflow once for each new record. The first check after you activate the workflow only records where to start, so older records don't start it.
 
-Operations marked FluentCart Pro need FluentCart Pro on your site. Without it, the node tells you so instead of failing with a 404.
+Operations marked FluentCart Pro need FluentCart Pro on your site.
 
-## Credentials
+---
+
+## 🔑 Credentials
 
 You need a WordPress user that can manage FluentCart and an application password for that user. Without FluentCart Pro roles, that user must be an Administrator. With Pro, a FluentCart role works if it has the permissions your workflow uses (for example `orders/view` and `orders/manage`).
 
@@ -66,13 +165,18 @@ If the test fails with a 401 and the password is right, the server may be droppi
 SetEnvIf Authorization "(.*)" HTTP_AUTHORIZATION=$1
 ```
 
-## Compatibility
+---
+
+## 🧩 Compatibility
 
 - n8n 2.46.1 or later.
-- Built against the FluentCart REST API (`fluent-cart/v2`) as documented in November 2026. Licenses need FluentCart Pro.
+- Built against the FluentCart REST API (`fluent-cart/v2`) as documented in November 2026.
+- Checked against a live FluentCart 2.3.3 store (free plugin) in December 2026. Licenses need FluentCart Pro and haven't been run against a live Pro store yet.
 - Tested with n8n-workflow 3.4.1.
 
-## Usage
+---
+
+## 🛠️ Usage
 
 **Money.** FluentCart stores money in cents, so totals in the output are cents (`total_amount: 10692` is 106.92). The node says on each money field which unit it takes:
 
@@ -85,8 +189,8 @@ SetEnvIf Authorization "(.*)" HTTP_AUTHORIZATION=$1
 - Customer **Create** needs a **Full Name**. FluentCart splits it into first and last name at the last space. On **Update**, a changed first or last name is sent the same way.
 - **Update** for customers and coupons changes only the fields you set. FluentCart validates an update like a create and resets coupon conditions it doesn't get, so the node reads the record first and resends the values you didn't change.
 - Subscription actions only need the subscription. The node looks up its parent order, which FluentCart's routes need.
-- Subscription **Update** works on manual subscriptions only; FluentCart rejects it for subscriptions billed by a payment gateway.
-- Product **Create** makes a draft product without a variant or price (FluentCart 2.3.3). Open it in FluentCart and set its pricing before you sell, stock or duplicate it.
+- Subscription **Update** works on manual subscriptions only; FluentCart rejects it for subscriptions billed by a payment gateway. **Charge Now** only works when a renewal is due.
+- Product **Create** makes a draft product without a variant or price (FluentCart 2.3.3). Open it in FluentCart and set its pricing before you sell, stock or duplicate it. **Update Stock** needs **Settings > Stock Management** turned on in FluentCart.
 - **Delete** returns `{ "deleted": true }`. Deleting a subscription order also deletes its renewals and subscriptions.
 
 **Example workflows.**
@@ -96,16 +200,58 @@ SetEnvIf Authorization "(.*)" HTTP_AUTHORIZATION=$1
 3. *Bank transfers.* A form or email trigger with the order number → Order, Get Many with Search set to the invoice number → Order, Mark as Paid with the transfer reference.
 4. *Keep stock in step.* A schedule or your warehouse system → Product, Update Stock for each variant.
 
-## Resources
+---
+
+## ❓ FAQ
+
+- **Do I need FluentCart Pro?** No. Everything except licenses (and the New License trigger) works on the free plugin. Pro also lets a non-admin FluentCart role use the node.
+- **Why are the totals so big?** They're in cents, as FluentCart stores them. Divide by 100.
+- **Does Update overwrite fields I left empty?** No. The node reads the record and resends what you didn't change.
+- **Can I trigger on events other than new records?** Not yet. A webhook trigger is on the roadmap.
+- **My credential test fails with 401.** Check that you used the login name, not the email, and see the `.htaccess` line under [Credentials](#-credentials).
+- **Can an AI agent use it?** Yes. The FluentCart node is marked usable as a tool.
+
+---
+
+## 🗺️ Roadmap
+
+- 🧾 **Order Create.** Build an order with line items from a workflow.
+- 🪝 **Webhook trigger.** React to paid, refunded, canceled and renewed events as they happen.
+- 🧩 **More resources.** Product variants and pricing, reports, and order bumps (Pro).
+- ✅ **n8n verification.** Publish to npm with provenance, then submit for use on n8n Cloud.
+
+---
+
+## 🤝 Contributing
+
+Issues and pull requests are welcome. Work is tracked with **bd (beads)**: `bd ready` shows what's next. Before a pull request, run `npm run build && npm run lint && npm test`.
+
+Developer notes live in [`CLAUDE.md`](CLAUDE.md), [`AGENTS.md`](AGENTS.md) and [`docs/`](docs/). They cover the API research, the verified FluentCart quirks and the n8n requirement checklist. **The README is for using the node; those files are for working on it.**
+
+---
+
+## 🙏 Acknowledgments
+
+- **[FluentCart](https://fluentcart.com/)** by WPManageNinja, and its [developer docs and OpenAPI files](https://dev.fluentcart.com/).
+- **[n8n](https://n8n.io/)** and its [`@n8n/node-cli`](https://www.npmjs.com/package/@n8n/node-cli) toolchain.
+- **[WordPress](https://wordpress.org/)** application passwords, which make the authentication simple.
+
+---
+
+## 📚 Resources
 
 - [n8n community nodes documentation](https://docs.n8n.io/integrations/#community-nodes)
-- [FluentCart developer docs and REST API](https://dev.fluentcart.com/)
+- [FluentCart developer docs and REST API](https://dev.fluentcart.com/restapi/)
 - [WordPress application passwords](https://make.wordpress.org/core/2020/11/05/application-passwords-integration-guide/)
 
-## Version history
+---
+
+## 🕓 Version history
 
 See [CHANGELOG.md](CHANGELOG.md).
 
-## License
+---
 
-[MIT](LICENSE.md)
+## 📜 License
+
+**MIT.** See [LICENSE.md](LICENSE.md). Made by [Otaku Solutions](https://otakusolutions.io).
