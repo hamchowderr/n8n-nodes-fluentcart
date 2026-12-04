@@ -188,8 +188,9 @@ SetEnvIf Authorization "(.*)" HTTP_AUTHORIZATION=$1
 **Behaviour worth knowing.**
 
 - **Refund** refunds the order's latest paid transaction unless you give a transaction ID. Turn on **Cancel Subscription** to cancel the order's subscription too. If the payment gateway can't return the money (for example, a cash payment), turn on **Record Locally Only** to record the refund in FluentCart after returning the money another way.
-- Customer **Create** needs a **Full Name**. FluentCart splits it into first and last name at the last space. On **Update**, a changed first or last name is sent the same way.
-- **Update** for customers and coupons changes only the fields you set. FluentCart validates an update like a create and resets coupon conditions it doesn't get, so the node reads the record first and resends the values you didn't change.
+- Customer names follow your store's checkout fields. By default FluentCart asks for a **Full Name** and splits it into first and last name at the last space. If you turned on the First Name and Last Name checkout fields, send **First Name** (and **Last Name**) instead.
+- Customer **Update** keeps the email when you don't set one. Known FluentCart issue (2.3.4): an update that keeps the customer's email fails with "Email already exists", so for now include a new email. It is [reported to FluentCart](https://wordpress.org/support/topic/rest-api-customer-update-rejects-own-email-coupon-update-wipes-conditions/), and the node follows their API as documented.
+- Coupon **Update** changes only the fields you set. FluentCart resets every coupon condition an update doesn't send, so the node reads the coupon first and resends its conditions with your changes on top.
 - Subscription actions only need the subscription. The node looks up its parent order, which FluentCart's routes need.
 - Subscription **Update** works on manual subscriptions only; FluentCart rejects it for subscriptions billed by a payment gateway. **Charge Now** only works when a renewal is due.
 - Product **Create** makes a draft product without a variant or price (FluentCart 2.3.3). Open it in FluentCart and set its pricing before you sell, stock or duplicate it. **Update Stock** needs **Settings > Stock Management** turned on in FluentCart.
