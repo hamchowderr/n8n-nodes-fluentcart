@@ -62,6 +62,13 @@ export const listSearch = {
 	searchSubscriptions: makeSearch('/subscriptions', 'data.data', (r) =>
 		`#${String(r.id)} ${String(r.item_name ?? '')}`.trim(),
 	),
+	searchLicenses: makeSearch(
+		'/licensing/licenses',
+		'licenses.data',
+		(r) => `${String(r.license_key)} (#${String(r.id)})`,
+		{},
+		true,
+	),
 	searchProducts: makeSearch(
 		'/products',
 		'products.data',
