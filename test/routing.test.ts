@@ -18,6 +18,7 @@ import {
 	markDeleted,
 	paginateAll,
 	resolvePathParameters,
+	outputFields,
 	simplify,
 	unwrap,
 } from '../nodes/Fluentcart/shared/routing';
@@ -109,15 +110,47 @@ describe('postReceive helpers', () => {
 		expect(out).toHaveLength(2);
 	});
 
-	it('simplify keeps the listed fields only when on', async () => {
-		const on = context({ simplify: true }).ctx;
-		const off = context({ simplify: false }).ctx;
+	it('simplify keeps the listed fields for Output > Simplified', async () => {
+		const { ctx } = context({ output: 'simplified' });
 		const input = items({ id: 1, email: 'a@example.com', noise: true });
-		expect((await simplify(['id', 'email']).call(on, input, ok({})))[0].json).toEqual({
+		expect((await simplify(['id', 'email']).call(ctx, input, ok({})))[0].json).toEqual({
 			id: 1,
 			email: 'a@example.com',
 		});
-		expect((await simplify(['id']).call(off, input, ok({})))[0].json).toHaveProperty('noise');
+	});
+
+	it('simplify keeps everything for Output > Raw', async () => {
+		const { ctx } = context({ output: 'raw' });
+		const input = items({ id: 1, noise: true });
+		expect((await simplify(['id']).call(ctx, input, ok({})))[0].json).toHaveProperty('noise');
+	});
+
+	it('simplify keeps the ID and the chosen fields for Output > Selected Fields', async () => {
+		const { ctx } = context({ output: 'selected', fields: ['post_title'] });
+		const input = items({ ID: 7, post_title: 'Shirt', post_content: 'long' });
+		expect((await simplify(['ID'], 'ID').call(ctx, input, ok({})))[0].json).toEqual({
+			ID: 7,
+			post_title: 'Shirt',
+		});
+	});
+
+	it('outputFields offers Raw, Selected Fields and Simplified, with sorted field labels', () => {
+		const [output, fields] = outputFields({ resource: ['order'] }, ['id', 'status'], [
+			'id',
+			'total_amount',
+			'invoice_no',
+		]);
+		expect(output.default).toBe('simplified');
+		expect(output.options?.map((o) => (o as { value: string }).value)).toEqual([
+			'raw',
+			'selected',
+			'simplified',
+		]);
+		expect(fields.displayOptions?.show).toEqual({ resource: ['order'], output: ['selected'] });
+		expect(fields.options).toEqual([
+			{ name: 'Invoice No', value: 'invoice_no' },
+			{ name: 'Total Amount', value: 'total_amount' },
+		]);
 	});
 
 	it('markDeleted returns deleted: true', async () => {

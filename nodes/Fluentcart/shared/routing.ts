@@ -38,8 +38,10 @@ export interface OperationSpec {
 	rootProperty?: string;
 	/** Replace the response with `{ deleted: true }`. */
 	deleted?: boolean;
-	/** Fields kept when the 'Simplify' parameter is on. */
+	/** Fields kept when 'Output' is 'Simplified'. */
 	simplifyFields?: string[];
+	/** The record's ID field, always kept by 'Output' > 'Selected Fields' (default `id`). */
+	idField?: string;
 	/** preSend steps run before path parameters are resolved (e.g. `fillFromRecord`). */
 	prepare?: PreSendAction[];
 	/** Extra preSend steps, run after path parameters are resolved. */
@@ -203,7 +205,9 @@ export function refetch(getPathTemplate: string, rootProperty = ''): PostReceive
 }
 
 /** postReceive factory: maps any non-2xx response, or a failure inside a 200, to a clear error. */
-export function checkResponse(spec: Pick<OperationSpec, 'pro' | 'rootProperty'>): PostReceiveAction {
+export function checkResponse(
+	spec: Pick<OperationSpec, 'pro' | 'rootProperty'>,
+): PostReceiveAction {
 	const expectKey = spec.rootProperty ? spec.rootProperty.split('.')[0] : undefined;
 	return async function (
 		this: IExecuteSingleFunctions,
@@ -242,16 +246,25 @@ export function unwrap(path: string): PostReceiveAction {
 	};
 }
 
-/** postReceive factory: keeps only `fields` when the 'Simplify' parameter is on. */
-export function simplify(fields: string[]): PostReceiveAction {
+/**
+ * postReceive factory for the 'Output' parameter (n8n UX guidelines, AI tool
+ * nodes): 'simplified' keeps `fields`, 'raw' keeps everything, and 'selected'
+ * keeps the record ID plus the fields chosen in 'Fields'.
+ */
+export function simplify(fields: string[], idField = 'id'): PostReceiveAction {
 	return async function (
 		this: IExecuteSingleFunctions,
 		items: INodeExecutionData[],
 	): Promise<INodeExecutionData[]> {
-		if (!(this.getNodeParameter('simplify', false) as boolean)) return items;
+		const output = this.getNodeParameter('output', 'simplified') as string;
+		if (output === 'raw') return items;
+		const keep =
+			output === 'selected'
+				? [idField, ...((this.getNodeParameter('fields', []) as string[]) ?? [])]
+				: fields;
 		return items.map((item) => {
 			const json: IDataObject = {};
-			for (const field of fields) {
+			for (const field of keep) {
 				if (item.json[field] !== undefined) json[field] = item.json[field];
 			}
 			return { ...item, json };
@@ -295,7 +308,7 @@ export function operationRouting(spec: OperationSpec): INodePropertyOptions['rou
 	} else if (spec.rootProperty) {
 		postReceive.push(unwrap(spec.rootProperty));
 	}
-	if (spec.simplifyFields) postReceive.push(simplify(spec.simplifyFields));
+	if (spec.simplifyFields) postReceive.push(simplify(spec.simplifyFields, spec.idField));
 	postReceive.push(...(spec.postReceive ?? []));
 
 	return {
@@ -336,16 +349,65 @@ export function getManyFields(show: NonNullable<IDisplayOptions['show']>): INode
 	];
 }
 
-/** The 'Simplify' toggle (n8n UX guidelines: exact name and description). */
-export function simplifyField(show: NonNullable<IDisplayOptions['show']>): INodeProperties {
-	return {
-		displayName: 'Simplify',
-		name: 'simplify',
-		type: 'boolean',
-		displayOptions: { show },
-		default: true,
-		description: 'Whether to return a simplified version of the response instead of the raw data',
-	};
+/** Turns a FluentCart field name into a label: `invoice_no` → `Invoice No`. */
+function fieldLabel(field: string): string {
+	if (field.toLowerCase() === 'id') return 'ID';
+	return field
+		.split('_')
+		.map((word) => (word === 'id' ? 'ID' : word.charAt(0).toUpperCase() + word.slice(1)))
+		.join(' ');
+}
+
+/**
+ * The 'Output' parameter for AI tool nodes (n8n UX guidelines): Simplified
+ * (the same 10 fields 'Simplify' would keep), Raw, or Selected Fields with a
+ * 'Fields' picker. The record ID is always returned with Selected Fields.
+ */
+export function outputFields(
+	show: NonNullable<IDisplayOptions['show']>,
+	simpleFields: string[],
+	allFields: string[],
+	idField = 'id',
+): INodeProperties[] {
+	return [
+		{
+			displayName: 'Output',
+			name: 'output',
+			type: 'options',
+			displayOptions: { show },
+			default: 'simplified',
+			description: 'How much of each record to return. Smaller output keeps AI agents focused.',
+			options: [
+				{
+					name: 'Raw',
+					value: 'raw',
+					description: 'Return every field FluentCart sends',
+				},
+				{
+					name: 'Selected Fields',
+					value: 'selected',
+					description: 'Return the ID plus the fields you choose',
+				},
+				{
+					name: 'Simplified',
+					value: 'simplified',
+					description: `Return the ${simpleFields.length} most useful fields: ${simpleFields.join(', ')}`,
+				},
+			],
+		},
+		{
+			displayName: 'Fields',
+			name: 'fields',
+			type: 'multiOptions',
+			displayOptions: { show: { ...show, output: ['selected'] } },
+			default: [],
+			description: `Fields to return. The ID (${idField}) is always included.`,
+			options: allFields
+				.filter((field) => field !== idField)
+				.map((field) => ({ name: fieldLabel(field), value: field }))
+				.sort((a, b) => a.name.localeCompare(b.name)),
+		},
+	];
 }
 
 /** preSend factory: merges fixed values into the request body. */
@@ -354,6 +416,9 @@ export function addToBody(values: IDataObject): PreSendAction {
 		this: IExecuteSingleFunctions,
 		requestOptions: IHttpRequestOptions,
 	): Promise<IHttpRequestOptions> {
-		return { ...requestOptions, body: { ...((requestOptions.body as IDataObject) ?? {}), ...values } };
+		return {
+			...requestOptions,
+			body: { ...((requestOptions.body as IDataObject) ?? {}), ...values },
+		};
 	};
 }
