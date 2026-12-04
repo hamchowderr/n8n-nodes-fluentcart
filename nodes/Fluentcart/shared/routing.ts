@@ -163,21 +163,26 @@ export function keepCurrentValue(
 	getPathTemplate: string,
 	rootProperty: string,
 	bodyPath: string,
-	key: string,
+	key: string | string[],
 ): PreSendAction {
+	const keys = Array.isArray(key) ? key : [key];
 	return async function (
 		this: IExecuteSingleFunctions,
 		requestOptions: IHttpRequestOptions,
 	): Promise<IHttpRequestOptions> {
 		const body = { ...((requestOptions.body as IDataObject) ?? {}) };
 		const target = (bodyPath ? ((body[bodyPath] as IDataObject) ?? {}) : body) as IDataObject;
-		if (target[key] !== undefined && target[key] !== '') return requestOptions;
+		const missing = keys.filter((k) => target[k] === undefined || target[k] === '');
+		if (missing.length === 0) return requestOptions;
 		const { url, qs } = await resolvePath.call(this, getPathTemplate);
 		const response = await fluentApiRequest.call(this, 'GET', url, qs, undefined, {
 			itemIndex: itemIndexOf(this),
 		});
 		const record = getPath(response, rootProperty) as IDataObject | undefined;
-		const next = { ...target, [key]: record?.[key] };
+		const next = { ...target };
+		for (const k of missing) {
+			if (record?.[k] !== undefined && record[k] !== null) next[k] = record[k];
+		}
 		return { ...requestOptions, body: bodyPath ? { ...body, [bodyPath]: next } : next };
 	};
 }

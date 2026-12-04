@@ -55,3 +55,18 @@ describe('searchOrders', () => {
 		expect(out.paginationToken).toBeUndefined();
 	});
 });
+
+describe('searchCustomers', () => {
+	it('labels customers by name and email', async () => {
+		const { ctx, request } = context({
+			customers: {
+				data: [{ id: 12, full_name: 'Sarah Johnson', email: 's@example.com' }],
+				current_page: 1,
+				last_page: 1,
+			},
+		});
+		const out = await listSearch.searchCustomers.call(ctx, 'sarah');
+		expect(out.results).toEqual([{ name: 'Sarah Johnson (s@example.com)', value: '12' }]);
+		expect((request.mock.calls[0][1] as IDataObject).url).toBe('/customers');
+	});
+});
