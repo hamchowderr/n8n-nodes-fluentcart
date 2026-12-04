@@ -1,5 +1,6 @@
 import { NodeConnectionTypes, type INodeType, type INodeTypeDescription } from 'n8n-workflow';
 import { listSearch, loadOptions } from './listSearch';
+import { couponFields, couponOperations } from './resources/coupon';
 import { customerFieldsDescription, customerOperations } from './resources/customer';
 import { orderFields, orderOperations } from './resources/order';
 import { productFields, productOperations } from './resources/product';
@@ -36,12 +37,15 @@ export class Fluentcart implements INodeType {
 				type: 'options',
 				noDataExpression: true,
 				options: [
+					{ name: 'Coupon', value: 'coupon' },
 					{ name: 'Customer', value: 'customer' },
 					{ name: 'Order', value: 'order' },
 					{ name: 'Product', value: 'product' },
 				],
 				default: 'order',
 			},
+			couponOperations,
+			...couponFields,
 			customerOperations,
 			...customerFieldsDescription,
 			orderOperations,

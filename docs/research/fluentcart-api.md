@@ -97,3 +97,4 @@ FluentCart has a "Webhook" integration feed (global feeds API, `POST /integratio
 7. Licensing routes return 404 `rest_no_route` without Pro (and not a 500 from the missing table).
 8. Webhook feed: create it through `/integration/global-feeds/settings`, list its events, check for a signature or secret header.
 9. Customer update without `email` (is it really required on update?).
+10. Coupons: responses spell the percentage type `percent` (requests take `percentage`) and hold fixed amounts in cents; Update converts both when it resends a stored value. Check, and check whether an update without `conditions` keeps or clears the stored conditions.
