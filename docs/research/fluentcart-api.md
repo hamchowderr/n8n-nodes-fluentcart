@@ -61,7 +61,7 @@ MVP (one beads issue per resource; the issue lists the exact fields):
 | Coupon | Create, Get, Get Many, Update, Delete | `/coupons`, `/coupons/{id}` | `coupon` / `coupons.data`; Update needs title, code, type, amount, status, stackable and show_on_checkout every time: read and merge |
 | Subscription | Get | `GET /subscriptions/{subscriptionOrderId}` | `subscription` |
 | | Get Many | `GET /subscriptions` | `data.data`; View (`active`, `pending`, `intended`, `paused`, `trialing`, `canceled`, `failing`, `expiring`, `expired`) |
-| | Cancel, Pause, Resume, Reactivate | `PUT /orders/{order}/subscriptions/{subscription}/<action>` | `{order}` is the subscription's `parent_order_id`, read first (`fillFromRecord`). Cancel needs `cancel_reason` |
+| | Cancel, Update, Skip Renewal, Charge Now | `PUT …/cancel`, `PUT …/update`, `POST …/skip-renewal`, `POST …/charge-now` under `/orders/{order}/subscriptions/{subscription}` | `{order}` is the subscription's `parent_order_id`, read first (`fillFromRecord`). Cancel needs `cancel_reason`. Update needs `status` (kept) and only works on manual subscriptions; `recurring_total` is in store currency, not cents. Pause, Resume and Reactivate are registered but answer "Not available yet" (spec), so they are left out |
 | License (Pro) | Get | `GET /licensing/licenses/{id}` | `license` |
 | | Get Many | `GET /licensing/licenses` | `licenses.data`; View (`active`, `expired`, `disabled`, `inactive`) |
 | | Update Status | `POST /licensing/licenses/{id}/update_status` | `status` |
