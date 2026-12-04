@@ -14,4 +14,8 @@ The facts every request has to respect. Full detail and sources: `docs/research/
 - Errors: 422 with `{message, errors}` or a field → rule → message map; 403 for a missing permission; some failures arrive inside a 200 with only `message`.
 - Pro operations: every operation that needs FluentCart Pro says so at the start of its description ("Requires FluentCart Pro."), and a 404 `rest_no_route` on a Pro route becomes "This operation needs FluentCart Pro". Pro modules: Licensing, Order Bumps, Roles & Permissions, plus the reports flagged in the operations file.
 - Verified quirks (add each one as it is found, with the date and how it was verified):
-  - none yet; see `docs/research/fluentcart-api.md` §6 for what still needs a live site.
+  - 2026-12-03, live API on the test store (2.3.3 free): customers need `full_name` on create and update (first and last name come from it); Update needs the customer `id` in the body or the unchanged email fails as taken.
+  - 2026-12-03, same: coupon Update replaces the whole `conditions` object; stored `min_purchase_amount` and `max_discount_amount` are cents, `max_purchase_amount` is as sent; type is stored as `percentage`.
+  - 2026-12-03, same: a paid charge is `succeeded` / `charge`; refund `amount` is cents; a gateway that can't refund answers 422 `gateway_unavailable`, and `refund_info.force_local: true` records it locally.
+  - 2026-12-03, same: `POST /products` creates no variation or details, and Duplicate fails on such a product. Inventory updates answer 200 with only a message when Stock Management is off.
+  - Still to check: see `docs/research/fluentcart-api.md` §6.
