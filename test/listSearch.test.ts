@@ -1,6 +1,6 @@
 import type { IDataObject, ILoadOptionsFunctions, INode } from 'n8n-workflow';
 import { describe, expect, it, vi } from 'vitest';
-import { listSearch, orderLabel, personName } from '../nodes/Fluentcart/listSearch';
+import { listSearch, loadOptions, orderLabel, personName } from '../nodes/Fluentcart/listSearch';
 
 const node: INode = {
 	id: 'node-1',
@@ -68,5 +68,33 @@ describe('searchCustomers', () => {
 		const out = await listSearch.searchCustomers.call(ctx, 'sarah');
 		expect(out.results).toEqual([{ name: 'Sarah Johnson (s@example.com)', value: '12' }]);
 		expect((request.mock.calls[0][1] as IDataObject).url).toBe('/customers');
+	});
+});
+
+describe('getProductVariants', () => {
+	it("lists the chosen product's variants, sorted", async () => {
+		const request = vi.fn().mockResolvedValue({
+			statusCode: 200,
+			headers: {},
+			body: {
+				product: {
+					variants: [
+						{ id: 9, variation_title: 'Yearly', sku: 'Y1' },
+						{ id: 8, variation_title: 'Monthly' },
+					],
+				},
+			},
+		});
+		const partial: Partial<ILoadOptionsFunctions> = {
+			getNode: () => node,
+			getCurrentNodeParameter: (() => '123') as ILoadOptionsFunctions['getCurrentNodeParameter'],
+			helpers: { httpRequestWithAuthentication: request } as unknown as ILoadOptionsFunctions['helpers'],
+		};
+		const out = await loadOptions.getProductVariants.call(partial as ILoadOptionsFunctions);
+		expect(out).toEqual([
+			{ name: 'Monthly', value: '8', description: undefined },
+			{ name: 'Yearly', value: '9', description: 'SKU: Y1' },
+		]);
+		expect((request.mock.calls[0][1] as IDataObject).url).toBe('/products/123');
 	});
 });
