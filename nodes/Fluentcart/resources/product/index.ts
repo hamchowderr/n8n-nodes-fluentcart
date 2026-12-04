@@ -1,6 +1,10 @@
 import type { INodeProperties } from 'n8n-workflow';
-import { PRODUCT_SIMPLE_FIELDS, productLocator } from '../../shared/descriptions';
-import { getManyFields, operationRouting, simplifyField } from '../../shared/routing';
+import {
+	PRODUCT_ALL_FIELDS,
+	PRODUCT_SIMPLE_FIELDS,
+	productLocator,
+} from '../../shared/descriptions';
+import { getManyFields, operationRouting, outputFields } from '../../shared/routing';
 
 const show = (operation: string[]) => ({ resource: ['product'], operation });
 const PRODUCT_PATH = '/products/{productId}';
@@ -47,18 +51,20 @@ export const productOperations: INodeProperties = {
 				path: PRODUCT_PATH,
 				rootProperty: 'product',
 				simplifyFields: PRODUCT_SIMPLE_FIELDS,
+				idField: 'ID',
 			}),
 		},
 		{
 			name: 'Get Many',
 			value: 'getAll',
 			action: 'Get many products',
-			description: 'List products, newest first',
+			description: 'List or search products by title, newest first',
 			routing: operationRouting({
 				method: 'GET',
 				path: '/products',
 				rootProperty: 'products.data',
 				simplifyFields: PRODUCT_SIMPLE_FIELDS,
+				idField: 'ID',
 			}),
 		},
 		{
@@ -83,6 +89,7 @@ export const productFields: INodeProperties[] = [
 	{
 		displayName: 'Title',
 		name: 'title',
+		description: 'Product name shown in the store',
 		type: 'string',
 		required: true,
 		default: '',
@@ -153,7 +160,11 @@ export const productFields: INodeProperties[] = [
 				default: false,
 				description: 'Whether to copy the downloadable files',
 				routing: {
-					send: { type: 'body', property: 'import_downloadable_files', value: '={{ String($value) }}' },
+					send: {
+						type: 'body',
+						property: 'import_downloadable_files',
+						value: '={{ String($value) }}',
+					},
 				},
 			},
 			{
@@ -163,7 +174,11 @@ export const productFields: INodeProperties[] = [
 				default: false,
 				description: 'Whether to copy the license settings (FluentCart Pro)',
 				routing: {
-					send: { type: 'body', property: 'import_license_settings', value: '={{ String($value) }}' },
+					send: {
+						type: 'body',
+						property: 'import_license_settings',
+						value: '={{ String($value) }}',
+					},
 				},
 			},
 			{
@@ -173,7 +188,11 @@ export const productFields: INodeProperties[] = [
 				default: false,
 				description: 'Whether to copy the stock management settings',
 				routing: {
-					send: { type: 'body', property: 'import_stock_management', value: '={{ String($value) }}' },
+					send: {
+						type: 'body',
+						property: 'import_stock_management',
+						value: '={{ String($value) }}',
+					},
 				},
 			},
 		],
@@ -184,7 +203,10 @@ export const productFields: INodeProperties[] = [
 		type: 'options',
 		required: true,
 		default: '',
-		typeOptions: { loadOptionsMethod: 'getProductVariants', loadOptionsDependsOn: ['productId.value'] },
+		typeOptions: {
+			loadOptionsMethod: 'getProductVariants',
+			loadOptionsDependsOn: ['productId.value'],
+		},
 		displayOptions: { show: show(['updateStock']) },
 		description:
 			'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
@@ -249,5 +271,5 @@ export const productFields: INodeProperties[] = [
 			},
 		],
 	},
-	simplifyField(show(['get', 'getAll'])),
+	...outputFields(show(['get', 'getAll']), PRODUCT_SIMPLE_FIELDS, PRODUCT_ALL_FIELDS, 'ID'),
 ];

@@ -1,6 +1,11 @@
 import type { INodeProperties } from 'n8n-workflow';
-import { COUPON_SIMPLE_FIELDS, couponLocator, yesNoOptions } from '../../shared/descriptions';
-import { getManyFields, operationRouting, simplifyField } from '../../shared/routing';
+import {
+	COUPON_ALL_FIELDS,
+	COUPON_SIMPLE_FIELDS,
+	couponLocator,
+	yesNoOptions,
+} from '../../shared/descriptions';
+import { getManyFields, operationRouting, outputFields } from '../../shared/routing';
 import { keepCouponRequiredFields } from './hooks';
 
 const show = (operation: string[]) => ({ resource: ['coupon'], operation });
@@ -48,7 +53,7 @@ export const couponOperations: INodeProperties = {
 			name: 'Get Many',
 			value: 'getAll',
 			action: 'Get many coupons',
-			description: 'List coupons, newest first',
+			description: 'List or search coupons by code or title, newest first',
 			routing: operationRouting({
 				method: 'GET',
 				path: '/coupons',
@@ -111,6 +116,8 @@ const conditions: INodeProperties = {
 		{
 			displayName: 'Apply to Whole Cart',
 			name: 'applyToWholeCart',
+			description:
+				'Whether the discount applies to the whole cart or only to the matching products',
 			type: 'options',
 			options: yesNoOptions,
 			default: 'yes',
@@ -245,6 +252,7 @@ export const couponFields: INodeProperties[] = [
 	{
 		displayName: 'Title',
 		name: 'title',
+		description: 'Internal name of the coupon, shown in the FluentCart admin',
 		type: 'string',
 		required: true,
 		default: '',
@@ -266,6 +274,7 @@ export const couponFields: INodeProperties[] = [
 	{
 		displayName: 'Discount Type',
 		name: 'type',
+		description: 'Percentage takes the amount as a percent; Fixed takes it in store currency',
 		type: 'options',
 		required: true,
 		default: 'percentage',
@@ -287,6 +296,7 @@ export const couponFields: INodeProperties[] = [
 	{
 		displayName: 'Status',
 		name: 'status',
+		description: 'Whether customers can use the coupon now',
 		type: 'options',
 		default: 'active',
 		options: statusOptions,
@@ -344,6 +354,7 @@ export const couponFields: INodeProperties[] = [
 			{
 				displayName: 'Code',
 				name: 'code',
+				description: 'The code customers enter at checkout, e.g. SUMMER10',
 				type: 'string',
 				default: '',
 				placeholder: 'e.g. SUMMER20',
@@ -362,6 +373,7 @@ export const couponFields: INodeProperties[] = [
 			{
 				displayName: 'Show on Checkout',
 				name: 'showOnCheckout',
+				description: 'Whether FluentCart lists the coupon on the checkout page',
 				type: 'options',
 				default: 'no',
 				options: yesNoOptions,
@@ -370,6 +382,7 @@ export const couponFields: INodeProperties[] = [
 			{
 				displayName: 'Stackable',
 				name: 'stackable',
+				description: 'Whether the coupon can be combined with other coupons',
 				type: 'options',
 				default: 'no',
 				options: yesNoOptions,
@@ -416,6 +429,7 @@ export const couponFields: INodeProperties[] = [
 			{
 				displayName: 'View',
 				name: 'activeView',
+				description: 'Only return coupons in this state',
 				type: 'options',
 				default: 'active',
 				options: [
@@ -426,5 +440,9 @@ export const couponFields: INodeProperties[] = [
 			},
 		],
 	},
-	simplifyField(show(['create', 'get', 'getAll', 'update'])),
+	...outputFields(
+		show(['create', 'get', 'getAll', 'update']),
+		COUPON_SIMPLE_FIELDS,
+		COUPON_ALL_FIELDS,
+	),
 ];

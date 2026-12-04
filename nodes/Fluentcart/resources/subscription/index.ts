@@ -1,12 +1,16 @@
 import type { INodeProperties } from 'n8n-workflow';
-import { SUBSCRIPTION_SIMPLE_FIELDS, subscriptionLocator } from '../../shared/descriptions';
+import {
+	SUBSCRIPTION_ALL_FIELDS,
+	SUBSCRIPTION_SIMPLE_FIELDS,
+	subscriptionLocator,
+} from '../../shared/descriptions';
 import {
 	fillFromRecord,
 	getManyFields,
 	keepCurrentValue,
 	operationRouting,
 	refetch,
-	simplifyField,
+	outputFields,
 } from '../../shared/routing';
 
 const show = (operation: string[]) => ({ resource: ['subscription'], operation });
@@ -73,7 +77,7 @@ export const subscriptionOperations: INodeProperties = {
 			name: 'Get Many',
 			value: 'getAll',
 			action: 'Get many subscriptions',
-			description: 'List subscriptions, newest first',
+			description: 'List or search subscriptions by customer or product, newest first',
 			routing: operationRouting({
 				method: 'GET',
 				path: '/subscriptions',
@@ -123,6 +127,7 @@ export const subscriptionFields: INodeProperties[] = [
 	{
 		displayName: 'Reason',
 		name: 'cancelReason',
+		description: 'Why the subscription is canceled. Saved on the subscription.',
 		type: 'string',
 		required: true,
 		default: '',
@@ -151,6 +156,7 @@ export const subscriptionFields: INodeProperties[] = [
 			{
 				displayName: 'Billing Interval',
 				name: 'billingInterval',
+				description: 'Billing interval label, e.g. monthly or yearly',
 				type: 'string',
 				default: '',
 				placeholder: 'e.g. monthly',
@@ -159,6 +165,7 @@ export const subscriptionFields: INodeProperties[] = [
 			{
 				displayName: 'Next Billing Date',
 				name: 'nextBillingDate',
+				description: 'When FluentCart should bill next',
 				type: 'dateTime',
 				default: '',
 				routing: { send: { type: 'body', property: 'next_billing_date' } },
@@ -184,6 +191,7 @@ export const subscriptionFields: INodeProperties[] = [
 			{
 				displayName: 'Status',
 				name: 'status',
+				description: 'The new subscription status. Left unset, the current status is kept.',
 				type: 'options',
 				default: 'active',
 				options: [
@@ -211,6 +219,7 @@ export const subscriptionFields: INodeProperties[] = [
 			{
 				displayName: 'Search',
 				name: 'search',
+				description: 'Search by customer name, email or product',
 				type: 'string',
 				default: '',
 				placeholder: 'e.g. nathan@example.com',
@@ -238,5 +247,9 @@ export const subscriptionFields: INodeProperties[] = [
 			},
 		],
 	},
-	simplifyField(show(['cancel', 'get', 'getAll', 'update'])),
+	...outputFields(
+		show(['cancel', 'get', 'getAll', 'update']),
+		SUBSCRIPTION_SIMPLE_FIELDS,
+		SUBSCRIPTION_ALL_FIELDS,
+	),
 ];

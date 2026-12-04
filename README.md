@@ -183,6 +183,8 @@ SetEnvIf Authorization "(.*)" HTTP_AUTHORIZATION=$1
 - Order **Refund** takes the amount in cents (2500 refunds 25.00).
 - Coupon **Amount**, **Minimum Purchase** and **Maximum Discount**, and Subscription **Recurring Amount**, take store currency (10.50). FluentCart converts them.
 
+**Output.** Operations that return records have an **Output** option. **Simplified** (the default) keeps the 10 most useful fields, **Raw** returns everything FluentCart sends, and **Selected Fields** returns the ID plus the fields you pick. Keep AI agents on Simplified or Selected Fields so they don't drown in data.
+
 **Behaviour worth knowing.**
 
 - **Refund** refunds the order's latest paid transaction unless you give a transaction ID. Turn on **Cancel Subscription** to cancel the order's subscription too. If the payment gateway can't return the money (for example, a cash payment), turn on **Record Locally Only** to record the refund in FluentCart after returning the money another way.

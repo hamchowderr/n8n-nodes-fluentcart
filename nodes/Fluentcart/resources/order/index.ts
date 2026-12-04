@@ -1,11 +1,11 @@
 import type { INodeProperties } from 'n8n-workflow';
-import { ORDER_SIMPLE_FIELDS, customerLocator, orderLocator } from '../../shared/descriptions';
 import {
-	getManyFields,
-	operationRouting,
-	refetch,
-	simplifyField,
-} from '../../shared/routing';
+	ORDER_ALL_FIELDS,
+	ORDER_SIMPLE_FIELDS,
+	customerLocator,
+	orderLocator,
+} from '../../shared/descriptions';
+import { getManyFields, operationRouting, refetch, outputFields } from '../../shared/routing';
 import { cancelSubscriptionFlag, chooseRefundTransaction } from './hooks';
 
 const show = (operation: string[]) => ({ resource: ['order'], operation });
@@ -53,7 +53,7 @@ export const orderOperations: INodeProperties = {
 			name: 'Get Many',
 			value: 'getAll',
 			action: 'Get many orders',
-			description: 'List orders, newest first',
+			description: 'List or search orders, newest first, by invoice number, customer or status',
 			routing: operationRouting({
 				method: 'GET',
 				path: '/orders',
@@ -77,7 +77,7 @@ export const orderOperations: INodeProperties = {
 			value: 'refund',
 			action: 'Refund order',
 			description:
-				'Refund all or part of a payment through the payment gateway, optionally cancelling the subscription',
+				'Refund all or part of a paid order (amount in cents) through its payment gateway, or record it locally, optionally cancelling the subscription',
 			routing: operationRouting({
 				method: 'POST',
 				path: '/orders/{orderId}/refund',
@@ -116,6 +116,7 @@ export const orderFields: INodeProperties[] = [
 	{
 		displayName: 'Status Type',
 		name: 'statusType',
+		description: 'Whether to change the order status or the shipping status',
 		type: 'options',
 		noDataExpression: true,
 		default: 'change_order_status',
@@ -129,6 +130,7 @@ export const orderFields: INodeProperties[] = [
 	{
 		displayName: 'Order Status',
 		name: 'orderStatus',
+		description: 'The new order status',
 		type: 'options',
 		required: true,
 		default: 'completed',
@@ -144,6 +146,7 @@ export const orderFields: INodeProperties[] = [
 	{
 		displayName: 'Shipping Status',
 		name: 'shippingStatus',
+		description: 'The new shipping status',
 		type: 'options',
 		required: true,
 		default: 'shipped',
@@ -162,7 +165,8 @@ export const orderFields: INodeProperties[] = [
 		type: 'boolean',
 		default: true,
 		displayOptions: { show: show(['updateStatus']) },
-		description: 'Whether FluentCart should change stock levels for the new status (for example, return stock on cancel)',
+		description:
+			'Whether FluentCart should change stock levels for the new status (for example, return stock on cancel)',
 		routing: { send: { type: 'body', property: 'manage_stock' } },
 	},
 	{
@@ -211,7 +215,8 @@ export const orderFields: INodeProperties[] = [
 		typeOptions: { minValue: 1 },
 		placeholder: 'e.g. 2500',
 		displayOptions: { show: show(['refund']) },
-		description: 'Amount to refund in the smallest currency unit, as FluentCart stores it: 2500 refunds 25.00',
+		description:
+			'Amount to refund in the smallest currency unit, as FluentCart stores it: 2500 refunds 25.00',
 		routing: { send: { type: 'body', property: 'refund_info.amount' } },
 	},
 	{
@@ -314,6 +319,7 @@ export const orderFields: INodeProperties[] = [
 			{
 				displayName: 'Sort By',
 				name: 'sortBy',
+				description: 'Field to sort the orders by',
 				type: 'options',
 				default: 'id',
 				options: [
@@ -327,6 +333,7 @@ export const orderFields: INodeProperties[] = [
 			{
 				displayName: 'Direction',
 				name: 'sortType',
+				description: 'Sort order',
 				type: 'options',
 				default: 'desc',
 				options: [
@@ -337,5 +344,5 @@ export const orderFields: INodeProperties[] = [
 			},
 		],
 	},
-	simplifyField(show(['get', 'getAll'])),
+	...outputFields(show(['get', 'getAll']), ORDER_SIMPLE_FIELDS, ORDER_ALL_FIELDS),
 ];

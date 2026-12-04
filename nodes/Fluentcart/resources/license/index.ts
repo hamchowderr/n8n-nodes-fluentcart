@@ -1,6 +1,10 @@
 import type { INodeProperties } from 'n8n-workflow';
-import { LICENSE_SIMPLE_FIELDS, licenseLocator } from '../../shared/descriptions';
-import { getManyFields, operationRouting, refetch, simplifyField } from '../../shared/routing';
+import {
+	LICENSE_ALL_FIELDS,
+	LICENSE_SIMPLE_FIELDS,
+	licenseLocator,
+} from '../../shared/descriptions';
+import { getManyFields, operationRouting, refetch, outputFields } from '../../shared/routing';
 import { formatExpirationDate } from './hooks';
 
 const show = (operation: string[]) => ({ resource: ['license'], operation });
@@ -126,6 +130,7 @@ export const licenseFields: INodeProperties[] = [
 	{
 		displayName: 'Status',
 		name: 'status',
+		description: 'The new license status',
 		type: 'options',
 		required: true,
 		default: 'active',
@@ -194,6 +199,7 @@ export const licenseFields: INodeProperties[] = [
 			{
 				displayName: 'View',
 				name: 'activeView',
+				description: 'Only return licenses in this state',
 				type: 'options',
 				default: 'active',
 				options: [
@@ -206,5 +212,5 @@ export const licenseFields: INodeProperties[] = [
 			},
 		],
 	},
-	simplifyField(show(['get', 'getAll'])),
+	...outputFields(show(['get', 'getAll']), LICENSE_SIMPLE_FIELDS, LICENSE_ALL_FIELDS),
 ];

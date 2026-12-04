@@ -1,6 +1,8 @@
 import type { INodeProperties } from 'n8n-workflow';
 import {
+	CUSTOMER_ALL_FIELDS,
 	CUSTOMER_SIMPLE_FIELDS,
+	ORDER_ALL_FIELDS,
 	ORDER_SIMPLE_FIELDS,
 	customerLocator,
 } from '../../shared/descriptions';
@@ -8,7 +10,7 @@ import {
 	getManyFields,
 	keepCurrentValue,
 	operationRouting,
-	simplifyField,
+	outputFields,
 } from '../../shared/routing';
 import { addCustomerId, buildFullName } from './hooks';
 
@@ -44,7 +46,7 @@ export const customerOperations: INodeProperties = {
 			name: 'Get',
 			value: 'get',
 			action: 'Get customer',
-			description: 'Retrieve a customer by ID',
+			description: 'Retrieve a customer with address, purchase count and lifetime value',
 			routing: operationRouting({
 				method: 'GET',
 				path: CUSTOMER_PATH,
@@ -56,7 +58,7 @@ export const customerOperations: INodeProperties = {
 			name: 'Get Many',
 			value: 'getAll',
 			action: 'Get many customers',
-			description: 'List customers, newest first',
+			description: 'List or search customers by name or email, newest first',
 			routing: operationRouting({
 				method: 'GET',
 				path: '/customers',
@@ -115,12 +117,28 @@ const text = (
 
 function customerFields(forUpdate: boolean): INodeProperties[] {
 	return [
-		text('City', 'city', 'city', 'e.g. Berlin'),
+		text('City', 'city', 'city', 'e.g. Berlin', "City of the customer's address"),
 		text('Country', 'country', 'country', 'e.g. DE', 'Two-letter country code'),
-		...(forUpdate ? [text('Email', 'email', 'email', 'e.g. nathan@example.com')] : []),
 		...(forUpdate
 			? [
-					text('First Name', 'firstName', 'first_name', 'e.g. Nathan'),
+					text(
+						'Email',
+						'email',
+						'email',
+						'e.g. nathan@example.com',
+						'New email address for the customer',
+					),
+				]
+			: []),
+		...(forUpdate
+			? [
+					text(
+						'First Name',
+						'firstName',
+						'first_name',
+						'e.g. Nathan',
+						"Used when 'Full Name' is empty",
+					),
 					text(
 						'Full Name',
 						'fullName',
@@ -128,14 +146,26 @@ function customerFields(forUpdate: boolean): INodeProperties[] {
 						'e.g. Nathan Smith',
 						"FluentCart splits it into first and last name at the last space. It replaces 'First Name' and 'Last Name'; leave it empty to use those.",
 					),
-					text('Last Name', 'lastName', 'last_name', 'e.g. Smith'),
+					text(
+						'Last Name',
+						'lastName',
+						'last_name',
+						'e.g. Smith',
+						"Used when 'Full Name' is empty",
+					),
 				]
 			: []),
 		{
 			...text('Notes', 'notes', 'notes', 'e.g. Prefers email', 'Internal notes about the customer'),
 			typeOptions: { rows: 3 },
 		},
-		text('Postal Code', 'postcode', 'postcode', 'e.g. 10115'),
+		text(
+			'Postal Code',
+			'postcode',
+			'postcode',
+			'e.g. 10115',
+			"Postal or ZIP code of the customer's address",
+		),
 		text('State', 'state', 'state', 'e.g. BE', 'State or province code'),
 		{
 			displayName: 'WordPress User ID',
@@ -145,14 +175,20 @@ function customerFields(forUpdate: boolean): INodeProperties[] {
 			description: 'ID of an existing WordPress user to link to the customer',
 			routing: { send: { type: 'body', property: 'user_id', value: '={{ $value || undefined }}' } },
 		},
-		text('Website', 'userUrl', 'user_url', 'e.g. https://example.com'),
+		text('Website', 'userUrl', 'user_url', 'e.g. https://example.com', "The customer's website"),
 	];
 }
 
 export const customerFieldsDescription: INodeProperties[] = [
 	{ ...customerLocator, displayOptions: { show: show(['get', 'getOrders', 'update']) } },
 	{
-		...text('Email', 'email', 'email', 'e.g. nathan@example.com'),
+		...text(
+			'Email',
+			'email',
+			'email',
+			'e.g. nathan@example.com',
+			'Email address of the new customer. It must not belong to another customer.',
+		),
 		required: true,
 		displayOptions: { show: show(['create']) },
 	},
@@ -224,6 +260,7 @@ export const customerFieldsDescription: INodeProperties[] = [
 			{
 				displayName: 'Sort By',
 				name: 'sortBy',
+				description: 'Field to sort the customers by',
 				type: 'options',
 				default: 'id',
 				options: [
@@ -238,6 +275,7 @@ export const customerFieldsDescription: INodeProperties[] = [
 			{
 				displayName: 'Direction',
 				name: 'sortType',
+				description: 'Sort order',
 				type: 'options',
 				default: 'desc',
 				options: [
@@ -248,5 +286,10 @@ export const customerFieldsDescription: INodeProperties[] = [
 			},
 		],
 	},
-	simplifyField(show(['create', 'get', 'getAll', 'getOrders', 'update'])),
+	...outputFields(
+		show(['create', 'get', 'getAll', 'update']),
+		CUSTOMER_SIMPLE_FIELDS,
+		CUSTOMER_ALL_FIELDS,
+	),
+	...outputFields(show(['getOrders']), ORDER_SIMPLE_FIELDS, ORDER_ALL_FIELDS),
 ];
