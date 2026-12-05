@@ -80,6 +80,27 @@ export const listSearch = {
 };
 
 export const loadOptions = {
+	/** The addresses of the customer chosen in 'Customer'. */
+	async getCustomerAddresses(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
+		const customerId = this.getCurrentNodeParameter('customerId', { extractValue: true });
+		if (customerId === undefined || customerId === '') return [];
+		const response = await fluentApiRequest.call(
+			this,
+			'GET',
+			`/customers/${pathSegment(customerId)}/address`,
+		);
+		const addresses = (getPath(response, 'addresses') as IDataObject[] | undefined) ?? [];
+		return addresses.map((address) => {
+			const primary = String(address.is_primary) === '1' ? ', primary' : '';
+			const line = [address.address_1, address.city, address.country].filter(Boolean).join(', ');
+			return {
+				name: `${line || `Address ${String(address.id)}`} (${String(address.type || 'no type')}${primary})`,
+				value: String(address.id),
+				description: address.label ? `Label: ${String(address.label)}` : undefined,
+			};
+		});
+	},
+
 	/** Every label in the store. */
 	async getLabels(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
 		const response = await fluentApiRequest.call(this, 'GET', '/labels');

@@ -25,7 +25,9 @@ function context(body?: unknown) {
 			const value = parameters[name] as IDataObject;
 			return options?.extractValue ? value.value : value;
 		}) as IExecuteSingleFunctions['getNodeParameter'],
-		helpers: { httpRequestWithAuthentication: request } as unknown as IExecuteSingleFunctions['helpers'],
+		helpers: {
+			httpRequestWithAuthentication: request,
+		} as unknown as IExecuteSingleFunctions['helpers'],
 	};
 	return { ctx: partial as IExecuteSingleFunctions, request };
 }
@@ -33,7 +35,10 @@ function context(body?: unknown) {
 describe('chooseRefundTransaction', () => {
 	it('keeps a transaction the user chose', async () => {
 		const { ctx, request } = context();
-		const options = { url: '/orders/42/refund', body: { refund_info: { transaction_id: 9, amount: 100 } } };
+		const options = {
+			url: '/orders/42/refund',
+			body: { refund_info: { transaction_id: 9, amount: 100 } },
+		};
 		expect(await chooseRefundTransaction.call(ctx, options)).toBe(options);
 		expect(request).not.toHaveBeenCalled();
 	});
