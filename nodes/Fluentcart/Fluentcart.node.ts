@@ -8,6 +8,7 @@ import { licenseFields, licenseOperations } from './resources/license';
 import { orderFields, orderOperations } from './resources/order';
 import { productFields, productOperations } from './resources/product';
 import { productVariantFields, productVariantOperations } from './resources/productVariant';
+import { reportFields, reportOperations } from './resources/report';
 import { subscriptionFields, subscriptionOperations } from './resources/subscription';
 
 export class Fluentcart implements INodeType {
@@ -21,7 +22,8 @@ export class Fluentcart implements INodeType {
 		group: ['transform'],
 		version: 1,
 		subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
-		description: 'Manage orders, customers, products, coupons and subscriptions in FluentCart',
+		description:
+			'Manage orders, customers, products, coupons, labels and subscriptions in FluentCart, and read its reports',
 		defaults: {
 			name: 'FluentCart',
 		},
@@ -53,6 +55,7 @@ export class Fluentcart implements INodeType {
 					{ name: 'Order', value: 'order' },
 					{ name: 'Product', value: 'product' },
 					{ name: 'Product Variant', value: 'productVariant' },
+					{ name: 'Report', value: 'report' },
 					{ name: 'Subscription', value: 'subscription' },
 				],
 				default: 'order',
@@ -73,6 +76,8 @@ export class Fluentcart implements INodeType {
 			...productFields,
 			productVariantOperations,
 			...productVariantFields,
+			reportOperations,
+			...reportFields,
 			subscriptionOperations,
 			...subscriptionFields,
 		],
