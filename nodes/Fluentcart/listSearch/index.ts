@@ -80,6 +80,15 @@ export const listSearch = {
 };
 
 export const loadOptions = {
+	/** Every label in the store. */
+	async getLabels(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
+		const response = await fluentApiRequest.call(this, 'GET', '/labels');
+		const labels = (getPath(response, 'labels') as IDataObject[] | undefined) ?? [];
+		return labels
+			.map((label) => ({ name: String(label.value), value: String(label.id) }))
+			.sort((a, b) => a.name.localeCompare(b.name));
+	},
+
 	/** Every product variant in the store, for order lines. */
 	async getAllVariants(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
 		const response: unknown = await fluentApiRequest.call(this, 'GET', '/variants');
