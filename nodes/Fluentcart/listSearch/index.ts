@@ -80,6 +80,20 @@ export const listSearch = {
 };
 
 export const loadOptions = {
+	/** Every product variant in the store, for order lines. */
+	async getAllVariants(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
+		const response: unknown = await fluentApiRequest.call(this, 'GET', '/variants');
+		const variants = Array.isArray(response) ? (response as IDataObject[]) : [];
+		return variants
+			.filter((variant) => variant.item_status !== 'inactive')
+			.map((variant) => ({
+				name: String(variant.variation_title ?? `Variant ${String(variant.id)}`),
+				value: String(variant.id),
+				description: `ID ${String(variant.id)}, price ${(Number(variant.item_price ?? 0) / 100).toFixed(2)}${variant.sku ? `, SKU ${String(variant.sku)}` : ''}`,
+			}))
+			.sort((a, b) => a.name.localeCompare(b.name));
+	},
+
 	/** The variants of the product chosen in 'Product'. */
 	async getProductVariants(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
 		const productId = this.getCurrentNodeParameter('productId', { extractValue: true });
