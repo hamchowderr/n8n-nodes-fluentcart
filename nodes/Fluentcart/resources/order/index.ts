@@ -6,7 +6,12 @@ import {
 	orderLocator,
 } from '../../shared/descriptions';
 import { getManyFields, operationRouting, refetch, outputFields } from '../../shared/routing';
-import { cancelSubscriptionFlag, chooseRefundTransaction } from './hooks';
+import {
+	cancelSubscriptionFlag,
+	chooseRefundTransaction,
+	fetchCreatedOrder,
+	priceNewOrder,
+} from './hooks';
 
 const show = (operation: string[]) => ({ resource: ['order'], operation });
 const ORDER_PATH = '/orders/{orderId}';
@@ -27,6 +32,19 @@ export const orderOperations: INodeProperties = {
 				method: 'POST',
 				path: '/orders/{orderId}/change-customer',
 				postReceive: [refetch(ORDER_PATH, 'order')],
+			}),
+		},
+		{
+			name: 'Create',
+			value: 'create',
+			action: 'Create order',
+			description:
+				'Create a manual order for a customer from product variants. FluentCart prices it (coupon and discount included) and saves it as pending, ready for Mark as Paid.',
+			routing: operationRouting({
+				method: 'POST',
+				path: '/orders',
+				preSend: [priceNewOrder],
+				postReceive: [fetchCreatedOrder],
 			}),
 		},
 		{
@@ -112,6 +130,94 @@ export const orderFields: INodeProperties[] = [
 		description: 'The customer the order moves to',
 		displayOptions: { show: show(['changeCustomer']) },
 		routing: { send: { type: 'body', property: 'customer_id', value: '={{ Number($value) }}' } },
+	},
+	{
+		...customerLocator,
+		description: 'The customer the order is for',
+		displayOptions: { show: show(['create']) },
+	},
+	{
+		displayName: 'Items',
+		name: 'items',
+		type: 'fixedCollection',
+		placeholder: 'Add Item',
+		required: true,
+		default: {},
+		typeOptions: { multipleValues: true },
+		displayOptions: { show: show(['create']) },
+		description: 'The product variants to sell, one line each',
+		options: [
+			{
+				displayName: 'Item',
+				name: 'item',
+				values: [
+					{
+						displayName: 'Variant Name or ID',
+						name: 'variantId',
+						type: 'options',
+						typeOptions: { loadOptionsMethod: 'getAllVariants' },
+						required: true,
+						default: '',
+						description:
+							'The product variant to sell. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.',
+					},
+					{
+						displayName: 'Quantity',
+						name: 'quantity',
+						type: 'number',
+						typeOptions: { minValue: 1 },
+						default: 1,
+						description: 'How many to sell',
+					},
+					{
+						displayName: 'Custom Unit Price (Cents)',
+						name: 'unitPrice',
+						type: 'number',
+						typeOptions: { minValue: 0 },
+						default: 0,
+						placeholder: 'e.g. 1999',
+						description:
+							"Price of one unit in the smallest currency unit (1999 = 19.99). Leave 0 to use the variant's price.",
+					},
+				],
+			},
+		],
+	},
+	{
+		displayName: 'Additional Fields',
+		name: 'createFields',
+		type: 'collection',
+		placeholder: 'Add Field',
+		default: {},
+		displayOptions: { show: show(['create']) },
+		options: [
+			{
+				displayName: 'Coupon Code',
+				name: 'couponCode',
+				type: 'string',
+				default: '',
+				placeholder: 'e.g. SPRING10',
+				description: 'Code of an active FluentCart coupon to apply',
+			},
+			{
+				displayName: 'Discount',
+				name: 'discount',
+				type: 'number',
+				typeOptions: { minValue: 0 },
+				default: 0,
+				placeholder: 'e.g. 5',
+				description:
+					'A fixed discount off the order in whole units of the store currency (5 = 5.00), as FluentCart takes it',
+			},
+			{
+				displayName: 'Discount Label',
+				name: 'discountLabel',
+				type: 'string',
+				default: '',
+				placeholder: 'e.g. Loyalty discount',
+				description: 'Name of the discount shown on the order. Default: Discount.',
+			},
+		],
 	},
 	{
 		displayName: 'Status Type',

@@ -1,5 +1,11 @@
-import type { IDataObject, IExecuteSingleFunctions, IHttpRequestOptions } from 'n8n-workflow';
+import type {
+	IDataObject,
+	IExecuteSingleFunctions,
+	IHttpRequestOptions,
+	INodeExecutionData,
+} from 'n8n-workflow';
 import { NodeOperationError } from 'n8n-workflow';
+import { pathSegment } from '../../shared/connection';
 import { resolvePath } from '../../shared/routing';
 import { fluentApiRequest, getPath } from '../../shared/transport';
 
@@ -58,4 +64,93 @@ export async function cancelSubscriptionFlag(
 		delete refundInfo.cancelSubscription;
 	}
 	return { ...requestOptions, body: { ...body, refund_info: refundInfo } };
+}
+
+interface OrderItemInput {
+	variantId?: string | number;
+	quantity?: number;
+	unitPrice?: number;
+}
+
+/**
+ * preSend for Create. FluentCart's admin order flow is two documented calls:
+ * `POST /orders/price` prices the lines (it fills in each variant's product,
+ * its price, coupons and the manual discount) and returns a `quote_revision`;
+ * `POST /orders` then saves the order and rejects it if the quote changed.
+ * Each line needs its own `id` (any number unique in the order) so coupons can
+ * be matched to lines. Verified on FluentCart 2.3.4, 2026-12-05.
+ */
+export async function priceNewOrder(
+	this: IExecuteSingleFunctions,
+	requestOptions: IHttpRequestOptions,
+): Promise<IHttpRequestOptions> {
+	const itemIndex = this.getItemIndex();
+	const customerId = Number(this.getNodeParameter('customerId', undefined, { extractValue: true }));
+	const lines = (this.getNodeParameter('items.item', []) as OrderItemInput[]) ?? [];
+	if (lines.length === 0) {
+		throw new NodeOperationError(this.getNode(), `Add at least one item [item ${itemIndex}]`, {
+			description: "Add a product variant and quantity under 'Items'.",
+			itemIndex,
+		});
+	}
+	const orderItems = lines.map((line, index) => {
+		const objectId = Number(line.variantId);
+		if (!Number.isInteger(objectId) || objectId < 1) {
+			throw new NodeOperationError(
+				this.getNode(),
+				`'${String(line.variantId ?? '')}' isn't a valid variant ID [item ${itemIndex}]`,
+				{ description: 'Choose a variant from the list or enter its numeric ID.', itemIndex },
+			);
+		}
+		const row: IDataObject = { id: index + 1, object_id: objectId, quantity: line.quantity ?? 1 };
+		if (line.unitPrice) {
+			row.unit_price = line.unitPrice;
+			row.has_custom_price = true;
+		}
+		return row;
+	});
+
+	const extra = (this.getNodeParameter('createFields', {}) as IDataObject) ?? {};
+	const pricing: IDataObject = { customer_id: customerId, order_items: orderItems };
+	const coupon = String(extra.couponCode ?? '').trim();
+	if (coupon) pricing.applied_coupon = { [coupon]: {} };
+	if (extra.discount) {
+		pricing.discount = {
+			type: 'fixed',
+			value: extra.discount,
+			label: String(extra.discountLabel || 'Discount'),
+			action: 'apply',
+		};
+	}
+
+	const quote = (await fluentApiRequest.call(this, 'POST', '/orders/price', {}, pricing, {
+		itemIndex,
+		expectKey: 'quote_revision',
+	})) as IDataObject;
+	const body: IDataObject = {
+		...pricing,
+		quote_revision: quote.quote_revision,
+		total_amount: quote.total_amount,
+	};
+	if (coupon) body.applied_coupon = quote.applied_coupons;
+	return { ...requestOptions, body };
+}
+
+/** postReceive for Create: FluentCart answers with `order_id`; return the saved order. */
+export async function fetchCreatedOrder(
+	this: IExecuteSingleFunctions,
+	items: INodeExecutionData[],
+): Promise<INodeExecutionData[]> {
+	const orderId = items[0]?.json?.order_id;
+	if (orderId === undefined || orderId === null) return items;
+	const response = await fluentApiRequest.call(
+		this,
+		'GET',
+		`/orders/${pathSegment(orderId)}`,
+		{},
+		undefined,
+		{ itemIndex: this.getItemIndex() },
+	);
+	const order = getPath(response, 'order');
+	return order && typeof order === 'object' ? [{ json: order as IDataObject }] : items;
 }

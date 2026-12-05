@@ -11,7 +11,10 @@ export class Fluentcart implements INodeType {
 	description: INodeTypeDescription = {
 		displayName: 'FluentCart',
 		name: 'fluentcart',
-		icon: { light: 'file:../../icons/fluentcart.svg', dark: 'file:../../icons/fluentcart.dark.svg' },
+		icon: {
+			light: 'file:../../icons/fluentcart.svg',
+			dark: 'file:../../icons/fluentcart.dark.svg',
+		},
 		group: ['transform'],
 		version: 1,
 		subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
