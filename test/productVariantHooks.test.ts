@@ -57,7 +57,7 @@ function context(variantId: unknown) {
 }
 
 describe('addProductToVariant', () => {
-	it('adds the product and starts available stock at the total', async () => {
+	it('adds the product and sets available stock and its status', async () => {
 		const { ctx } = context('');
 		const out = await addProductToVariant.call(ctx, {
 			url: '/products/variants',
@@ -72,6 +72,7 @@ describe('addProductToVariant', () => {
 				manage_stock: '1',
 				total_stock: 4,
 				available: 4,
+				stock_status: 'in-stock',
 				post_id: 15,
 			},
 		});

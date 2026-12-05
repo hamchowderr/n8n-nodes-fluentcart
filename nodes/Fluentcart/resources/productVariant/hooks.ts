@@ -33,8 +33,13 @@ export async function addProductToVariant(
 	const body = { ...((requestOptions.body as IDataObject) ?? {}) };
 	const variant = { ...((body.variants as IDataObject) ?? {}) };
 	variant.post_id = Number(await resolveIdParameter.call(this, 'productId'));
-	if (variant.manage_stock === '1' && variant.available === undefined) {
-		variant.available = variant.total_stock;
+	if (variant.manage_stock === '1') {
+		// FluentCart requires a stock status with tracked stock (422 "Stock status is required.").
+		const total = Number(variant.total_stock ?? 0);
+		if (variant.available === undefined) variant.available = total;
+		if (variant.stock_status === undefined) {
+			variant.stock_status = total > 0 ? 'in-stock' : 'out-of-stock';
+		}
 	}
 	return { ...requestOptions, body: { ...body, variants: variant } };
 }
