@@ -7,6 +7,7 @@ import { labelFields, labelOperations } from './resources/label';
 import { licenseFields, licenseOperations } from './resources/license';
 import { orderFields, orderOperations } from './resources/order';
 import { productFields, productOperations } from './resources/product';
+import { productVariantFields, productVariantOperations } from './resources/productVariant';
 import { subscriptionFields, subscriptionOperations } from './resources/subscription';
 
 export class Fluentcart implements INodeType {
@@ -51,6 +52,7 @@ export class Fluentcart implements INodeType {
 					{ name: 'License (Pro)', value: 'license' },
 					{ name: 'Order', value: 'order' },
 					{ name: 'Product', value: 'product' },
+					{ name: 'Product Variant', value: 'productVariant' },
 					{ name: 'Subscription', value: 'subscription' },
 				],
 				default: 'order',
@@ -69,6 +71,8 @@ export class Fluentcart implements INodeType {
 			...orderFields,
 			productOperations,
 			...productFields,
+			productVariantOperations,
+			...productVariantFields,
 			subscriptionOperations,
 			...subscriptionFields,
 		],
