@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2 (2026-12-05)
+
+- Node, trigger and credential use FluentCart's official logo (from the FluentCart plugin's own assets) instead of a generic cart icon.
+
 ## 0.1.1 (2026-12-05)
 
 - Releases publish through npm Trusted Publishing and staged publishing: each version waits for maintainer approval on npmjs.com. No code changes.
