@@ -25,7 +25,9 @@ function context(body?: unknown) {
 			const value = parameters[name] as IDataObject;
 			return options?.extractValue ? value.value : value;
 		}) as IExecuteSingleFunctions['getNodeParameter'],
-		helpers: { httpRequestWithAuthentication: request } as unknown as IExecuteSingleFunctions['helpers'],
+		helpers: {
+			httpRequestWithAuthentication: request,
+		} as unknown as IExecuteSingleFunctions['helpers'],
 	};
 	return { ctx: partial as IExecuteSingleFunctions, request };
 }

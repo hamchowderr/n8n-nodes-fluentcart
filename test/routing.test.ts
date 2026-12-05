@@ -54,7 +54,9 @@ function context(
 		getNode: () => node,
 		getItemIndex: () => 0,
 		getNodeParameter: getNodeParameter as IExecuteSingleFunctions['getNodeParameter'],
-		helpers: { httpRequestWithAuthentication: request } as unknown as IExecuteSingleFunctions['helpers'],
+		helpers: {
+			httpRequestWithAuthentication: request,
+		} as unknown as IExecuteSingleFunctions['helpers'],
 	};
 	return { ctx: partial as IExecuteSingleFunctions, request };
 }
@@ -106,7 +108,11 @@ describe('postReceive helpers', () => {
 
 	it('unwrap returns one item per record', async () => {
 		const { ctx } = context({});
-		const out = await unwrap('tags.data').call(ctx, items({ tags: { data: [{ id: 1 }, { id: 2 }] } }), ok({}));
+		const out = await unwrap('tags.data').call(
+			ctx,
+			items({ tags: { data: [{ id: 1 }, { id: 2 }] } }),
+			ok({}),
+		);
 		expect(out).toHaveLength(2);
 	});
 
@@ -135,11 +141,11 @@ describe('postReceive helpers', () => {
 	});
 
 	it('outputFields offers Raw, Selected Fields and Simplified, with sorted field labels', () => {
-		const [output, fields] = outputFields({ resource: ['order'] }, ['id', 'status'], [
-			'id',
-			'total_amount',
-			'invoice_no',
-		]);
+		const [output, fields] = outputFields(
+			{ resource: ['order'] },
+			['id', 'status'],
+			['id', 'total_amount', 'invoice_no'],
+		);
 		expect(output.default).toBe('simplified');
 		expect(output.options?.map((o) => (o as { value: string }).value)).toEqual([
 			'raw',
@@ -181,7 +187,9 @@ describe('preSend helpers', () => {
 	it('keepCurrentValue does nothing when the title is set', async () => {
 		const { ctx, request } = context({ tagId: rl('id', '4') });
 		const options: IHttpRequestOptions = { url: '/tags/4', body: { title: 'New' } };
-		expect(await keepCurrentValue('/tags/{tagId}', 'tag', '', 'title').call(ctx, options)).toBe(options);
+		expect(await keepCurrentValue('/tags/{tagId}', 'tag', '', 'title').call(ctx, options)).toBe(
+			options,
+		);
 		expect(request).not.toHaveBeenCalled();
 	});
 });
@@ -199,11 +207,14 @@ describe('paginateAll', () => {
 			makeRoutingRequest:
 				makeRoutingRequest as unknown as IExecutePaginationFunctions['makeRoutingRequest'],
 		};
-		const out = await paginateAll.call(partial as IExecutePaginationFunctions, {
-			options: { url: '/orders', qs: { search: 'x' } },
-			paginate: true,
-			maxResults: '',
-		} as unknown as DeclarativeRestApiSettings.ResultOptions);
+		const out = await paginateAll.call(
+			partial as IExecutePaginationFunctions,
+			{
+				options: { url: '/orders', qs: { search: 'x' } },
+				paginate: true,
+				maxResults: '',
+			} as unknown as DeclarativeRestApiSettings.ResultOptions,
+		);
 		expect(out).toHaveLength(207);
 		expect(new Set(out.map((item) => item.json.id)).size).toBe(207);
 		expect(makeRoutingRequest).toHaveBeenCalledTimes(3);
@@ -216,7 +227,12 @@ describe('paginateAll', () => {
 });
 
 describe('fillFromRecord', () => {
-	const fill = fillFromRecord('order', '/subscriptions/{subscriptionId}', 'subscription', 'parent_order_id');
+	const fill = fillFromRecord(
+		'order',
+		'/subscriptions/{subscriptionId}',
+		'subscription',
+		'parent_order_id',
+	);
 
 	it("fills the token from the other record's field", async () => {
 		const { ctx, request } = context({ subscriptionId: rl('id', '15') }, [

@@ -15,7 +15,9 @@ function context(body: unknown) {
 	const request = vi.fn().mockResolvedValue({ statusCode: 200, headers: {}, body });
 	const partial: Partial<ILoadOptionsFunctions> = {
 		getNode: () => node,
-		helpers: { httpRequestWithAuthentication: request } as unknown as ILoadOptionsFunctions['helpers'],
+		helpers: {
+			httpRequestWithAuthentication: request,
+		} as unknown as ILoadOptionsFunctions['helpers'],
 	};
 	return { ctx: partial as ILoadOptionsFunctions, request };
 }
@@ -88,7 +90,9 @@ describe('getProductVariants', () => {
 		const partial: Partial<ILoadOptionsFunctions> = {
 			getNode: () => node,
 			getCurrentNodeParameter: (() => '123') as ILoadOptionsFunctions['getCurrentNodeParameter'],
-			helpers: { httpRequestWithAuthentication: request } as unknown as ILoadOptionsFunctions['helpers'],
+			helpers: {
+				httpRequestWithAuthentication: request,
+			} as unknown as ILoadOptionsFunctions['helpers'],
 		};
 		const out = await loadOptions.getProductVariants.call(partial as ILoadOptionsFunctions);
 		expect(out).toEqual([
