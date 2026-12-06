@@ -3,9 +3,12 @@ import { listSearch, loadOptions } from './listSearch';
 import { couponFields, couponOperations } from './resources/coupon';
 import { customerFieldsDescription, customerOperations } from './resources/customer';
 import { customerAddressFields, customerAddressOperations } from './resources/customerAddress';
+import { emailNotification } from './resources/emailNotification';
 import { labelFields, labelOperations } from './resources/label';
 import { licenseFields, licenseOperations } from './resources/license';
+import { storeModule } from './resources/module';
 import { orderFields, orderOperations } from './resources/order';
+import { paymentMethod } from './resources/paymentMethod';
 import { productFields, productOperations } from './resources/product';
 import { productVariantFields, productVariantOperations } from './resources/productVariant';
 import { productAttribute } from './resources/productAttribute';
@@ -16,6 +19,8 @@ import { shippingClass } from './resources/shippingClass';
 import { shippingMethod } from './resources/shippingMethod';
 import { shippingSetting } from './resources/shippingSetting';
 import { shippingZone } from './resources/shippingZone';
+import { storageDriver } from './resources/storageDriver';
+import { storeSetting } from './resources/storeSetting';
 import { taxClass } from './resources/taxClass';
 import { taxRate } from './resources/taxRate';
 import { taxRecord } from './resources/taxRecord';
@@ -63,9 +68,12 @@ export class Fluentcart implements INodeType {
 					{ name: 'Coupon', value: 'coupon' },
 					{ name: 'Customer', value: 'customer' },
 					{ name: 'Customer Address', value: 'customerAddress' },
+					{ name: 'Email Notification', value: 'emailNotification' },
 					{ name: 'Label', value: 'label' },
 					{ name: 'License (Pro)', value: 'license' },
+					{ name: 'Module', value: 'module' },
 					{ name: 'Order', value: 'order' },
+					{ name: 'Payment Method', value: 'paymentMethod' },
 					{ name: 'Product', value: 'product' },
 					{ name: 'Product Attribute', value: 'productAttribute' },
 					{ name: 'Product Downloadable File', value: 'productDownload' },
@@ -78,6 +86,8 @@ export class Fluentcart implements INodeType {
 					{ name: 'Shipping Method', value: 'shippingMethod' },
 					{ name: 'Shipping Setting', value: 'shippingSetting' },
 					{ name: 'Shipping Zone', value: 'shippingZone' },
+					{ name: 'Storage Driver', value: 'storageDriver' },
+					{ name: 'Store Setting', value: 'storeSetting' },
 					{ name: 'Subscription', value: 'subscription' },
 					{ name: 'Tax Class', value: 'taxClass' },
 					{ name: 'Tax Rate', value: 'taxRate' },
@@ -92,12 +102,18 @@ export class Fluentcart implements INodeType {
 			...customerFieldsDescription,
 			customerAddressOperations,
 			...customerAddressFields,
+			emailNotification.operations,
+			...emailNotification.fields,
 			labelOperations,
 			...labelFields,
 			licenseOperations,
 			...licenseFields,
+			storeModule.operations,
+			...storeModule.fields,
 			orderOperations,
 			...orderFields,
+			paymentMethod.operations,
+			...paymentMethod.fields,
 			productOperations,
 			...productFields,
 			productAttribute.operations,
@@ -122,6 +138,10 @@ export class Fluentcart implements INodeType {
 			...shippingSetting.fields,
 			shippingZone.operations,
 			...shippingZone.fields,
+			storageDriver.operations,
+			...storageDriver.fields,
+			storeSetting.operations,
+			...storeSetting.fields,
 			subscriptionOperations,
 			...subscriptionFields,
 			taxClass.operations,
