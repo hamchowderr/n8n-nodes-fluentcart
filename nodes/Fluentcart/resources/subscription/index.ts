@@ -66,8 +66,8 @@ export const subscriptionOperations: INodeProperties = {
 		{
 			name: 'Get',
 			value: 'get',
-			action: 'Get subscription',
-			description: 'Retrieve a subscription with its customer, orders and activity',
+			action: 'Get subscription with amounts in cents',
+			description: 'Retrieve a subscription with its customer, orders and activity. Money amounts are in cents, so 1000 is 10.00.',
 			routing: operationRouting({
 				method: 'GET',
 				path: SUBSCRIPTION_PATH,
@@ -78,8 +78,8 @@ export const subscriptionOperations: INodeProperties = {
 		{
 			name: 'Get Many',
 			value: 'getAll',
-			action: 'Get many subscriptions',
-			description: 'List or search subscriptions by customer or product, newest first',
+			action: 'Get many subscriptions with amounts in cents',
+			description: 'List or search subscriptions by customer or product, newest first. Money amounts are in cents, so 1000 is 10.00.',
 			routing: operationRouting({
 				method: 'GET',
 				path: '/subscriptions',

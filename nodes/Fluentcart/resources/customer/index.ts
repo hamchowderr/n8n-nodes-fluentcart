@@ -43,8 +43,8 @@ export const customerOperations: INodeProperties = {
 		{
 			name: 'Get',
 			value: 'get',
-			action: 'Get customer',
-			description: 'Retrieve a customer with address, purchase count and lifetime value',
+			action: 'Get customer with amounts in cents',
+			description: 'Retrieve a customer with address, purchase count and lifetime value. Money amounts are in cents, so 1000 is 10.00.',
 			routing: operationRouting({
 				method: 'GET',
 				path: CUSTOMER_PATH,
@@ -55,8 +55,8 @@ export const customerOperations: INodeProperties = {
 		{
 			name: 'Get Many',
 			value: 'getAll',
-			action: 'Get many customers',
-			description: 'List or search customers by name or email, newest first',
+			action: 'Get many customers with amounts in cents',
+			description: 'List or search customers by name or email, newest first. Money amounts are in cents, so 1000 is 10.00.',
 			routing: operationRouting({
 				method: 'GET',
 				path: '/customers',
@@ -67,8 +67,8 @@ export const customerOperations: INodeProperties = {
 		{
 			name: 'Get Orders',
 			value: 'getOrders',
-			action: 'Get customer orders',
-			description: "List a customer's orders, newest first",
+			action: 'Get customer orders with amounts in cents',
+			description: 'List a customer\'s orders, newest first. Money amounts are in cents, so 1000 is 10.00.',
 			routing: operationRouting({
 				method: 'GET',
 				path: '/customers/{customerId}/orders',
