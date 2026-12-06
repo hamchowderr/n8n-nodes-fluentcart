@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1 (2026-12-06)
+
+- Order, customer, subscription and product variant reads now say that money amounts are in cents, in the action name and the description, so AI agents read totals right (1000 is 10.00).
+
 ## 0.3.0 (2026-12-06)
 
 - Covers every admin route of the free FluentCart plugin: 360 operations, up from 60.

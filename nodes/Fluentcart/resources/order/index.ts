@@ -60,8 +60,8 @@ export const orderOperations: INodeProperties = {
 		{
 			name: 'Get',
 			value: 'get',
-			action: 'Get order',
-			description: 'Retrieve an order with its items, customer and transactions',
+			action: 'Get order with amounts in cents',
+			description: 'Retrieve an order with its items, customer and transactions. Money amounts are in cents, so 1000 is 10.00.',
 			routing: operationRouting({
 				method: 'GET',
 				path: ORDER_PATH,
@@ -72,8 +72,8 @@ export const orderOperations: INodeProperties = {
 		{
 			name: 'Get Many',
 			value: 'getAll',
-			action: 'Get many orders',
-			description: 'List or search orders, newest first, by invoice number, customer or status',
+			action: 'Get many orders with amounts in cents',
+			description: 'List or search orders, newest first, by invoice number, customer or status. Money amounts are in cents, so 1000 is 10.00.',
 			routing: operationRouting({
 				method: 'GET',
 				path: '/orders',

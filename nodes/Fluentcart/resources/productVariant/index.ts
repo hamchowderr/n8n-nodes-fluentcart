@@ -38,8 +38,8 @@ export const productVariantOperations: INodeProperties = {
 		{
 			name: 'Get Many',
 			value: 'getAll',
-			action: 'Get many product variants',
-			description: "List a product's variants with their prices (in cents) and stock",
+			action: 'Get many product variants with amounts in cents',
+			description: 'List a product\'s variants with their prices and stock. Money amounts are in cents, so 1000 is 10.00.',
 			routing: operationRouting({
 				method: 'GET',
 				path: '/products/{productId}/pricing',
