@@ -65,6 +65,19 @@ const addressFields = (prefix: string): ParamSpec[] =>
 /** Order operations beyond the core ones, defined as tables (see shared/builder.ts). */
 export const orderExtraOperations: OpSpec[] = [
 	{
+		name: 'Set Note',
+		value: 'setNote',
+		action: 'Set order note',
+		description: "Set the order's internal note. It replaces the current note.",
+		method: 'POST',
+		path: '/notes/attach',
+		preSend: [pathToBody({ order_id: 'orderId' })],
+		params: [
+			{ ...order, to: 'none' },
+			{ name: 'setNoteText', label: 'Note', key: 'note', default: '', typeOptions: { rows: 3 }, placeholder: 'e.g. Customer asked for gift wrap', description: 'The note text. Leave empty to clear the note.' },
+		],
+	},
+	{
 		name: 'Accept Dispute',
 		value: 'acceptDispute',
 		action: 'Accept order dispute',
