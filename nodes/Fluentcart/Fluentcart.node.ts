@@ -12,6 +12,14 @@ import { productAttribute } from './resources/productAttribute';
 import { productDownload } from './resources/productDownload';
 import { renewal } from './resources/renewal';
 import { review } from './resources/review';
+import { shippingClass } from './resources/shippingClass';
+import { shippingMethod } from './resources/shippingMethod';
+import { shippingSetting } from './resources/shippingSetting';
+import { shippingZone } from './resources/shippingZone';
+import { taxClass } from './resources/taxClass';
+import { taxRate } from './resources/taxRate';
+import { taxRecord } from './resources/taxRecord';
+import { taxSetting } from './resources/taxSetting';
 import { reportFields, reportOperations } from './resources/report';
 import { shipment } from './resources/shipment';
 import { subscriptionFields, subscriptionOperations } from './resources/subscription';
@@ -66,7 +74,15 @@ export class Fluentcart implements INodeType {
 					{ name: 'Report', value: 'report' },
 					{ name: 'Review', value: 'review' },
 					{ name: 'Shipment', value: 'shipment' },
+					{ name: 'Shipping Class', value: 'shippingClass' },
+					{ name: 'Shipping Method', value: 'shippingMethod' },
+					{ name: 'Shipping Setting', value: 'shippingSetting' },
+					{ name: 'Shipping Zone', value: 'shippingZone' },
 					{ name: 'Subscription', value: 'subscription' },
+					{ name: 'Tax Class', value: 'taxClass' },
+					{ name: 'Tax Rate', value: 'taxRate' },
+					{ name: 'Tax Record', value: 'taxRecord' },
+					{ name: 'Tax Setting', value: 'taxSetting' },
 				],
 				default: 'order',
 			},
@@ -98,8 +114,24 @@ export class Fluentcart implements INodeType {
 			...review.fields,
 			shipment.operations,
 			...shipment.fields,
+			shippingClass.operations,
+			...shippingClass.fields,
+			shippingMethod.operations,
+			...shippingMethod.fields,
+			shippingSetting.operations,
+			...shippingSetting.fields,
+			shippingZone.operations,
+			...shippingZone.fields,
 			subscriptionOperations,
 			...subscriptionFields,
+			taxClass.operations,
+			...taxClass.fields,
+			taxRate.operations,
+			...taxRate.fields,
+			taxRecord.operations,
+			...taxRecord.fields,
+			taxSetting.operations,
+			...taxSetting.fields,
 		],
 	};
 
