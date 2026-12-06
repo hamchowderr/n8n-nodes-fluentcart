@@ -5,6 +5,7 @@ import {
 	couponLocator,
 	yesNoOptions,
 } from '../../shared/descriptions';
+import { addOperations } from '../../shared/builder';
 import { getManyFields, operationRouting, outputFields } from '../../shared/routing';
 import { keepCouponRequiredFields } from './hooks';
 
@@ -446,3 +447,35 @@ export const couponFields: INodeProperties[] = [
 		COUPON_ALL_FIELDS,
 	),
 ];
+
+addOperations('coupon', couponOperations, couponFields, [
+	{
+		name: 'Get Codes',
+		value: 'getCodes',
+		action: 'Get coupon codes',
+		description: 'List every coupon code, for picking one on an order',
+		method: 'GET',
+		path: '/coupons/listCoupons',
+		rootProperty: 'coupons',
+		limit: true,
+	},
+	{
+		name: 'Get Settings',
+		value: 'getSettings',
+		action: 'Get coupon settings',
+		description: 'Retrieve whether the coupon field shows at checkout',
+		method: 'GET',
+		path: '/coupons/getSettings',
+	},
+	{
+		name: 'Update Settings',
+		value: 'updateSettings',
+		action: 'Update coupon settings',
+		description: 'Set whether the coupon field shows at checkout',
+		method: 'POST',
+		path: '/coupons/storeCouponSettings',
+		params: [
+			{ name: 'couponFieldAtCheckout', label: 'Show at Checkout', key: 'show_on_checkout', type: 'boolean', required: true, default: true, description: 'Whether the coupon field shows at checkout' },
+		],
+	},
+]);

@@ -1,0 +1,190 @@
+{
+ "note": "Routes registered by FluentCart 2.3.4 (free) that the vendor docs leave out. Taken from the REST route index of the test store (GET /wp-json/fluent-cart/v2) on 2026-12-06 and checked against the plugin source (app/Http/Routes/api.php).",
+ "routes": [
+  {
+   "m": "DELETE",
+   "p": "/orders/{}/shipments/{}",
+   "pro": false
+  },
+  {
+   "m": "DELETE",
+   "p": "/reviews/{}",
+   "pro": false
+  },
+  {
+   "m": "DELETE",
+   "p": "/reviews/{}/replies/{}",
+   "pro": false
+  },
+  {
+   "m": "GET",
+   "p": "/customer-profile/reviews",
+   "pro": false
+  },
+  {
+   "m": "GET",
+   "p": "/customer-profile/reviews/submission-form",
+   "pro": false
+  },
+  {
+   "m": "GET",
+   "p": "/orders/{}/shipments",
+   "pro": false
+  },
+  {
+   "m": "GET",
+   "p": "/orders/{}/shipments/{}/label",
+   "pro": false
+  },
+  {
+   "m": "GET",
+   "p": "/public/reviews/all",
+   "pro": false
+  },
+  {
+   "m": "GET",
+   "p": "/public/reviews/{}",
+   "pro": false
+  },
+  {
+   "m": "GET",
+   "p": "/public/reviews/{}/summary",
+   "pro": false
+  },
+  {
+   "m": "GET",
+   "p": "/public/reviews/{}/{}/modal",
+   "pro": false
+  },
+  {
+   "m": "GET",
+   "p": "/public/reviews/{}/{}/replies",
+   "pro": false
+  },
+  {
+   "m": "GET",
+   "p": "/reviews",
+   "pro": false
+  },
+  {
+   "m": "GET",
+   "p": "/reviews/stats",
+   "pro": false
+  },
+  {
+   "m": "GET",
+   "p": "/reviews/{}",
+   "pro": false
+  },
+  {
+   "m": "GET",
+   "p": "/shipping/carrier-options",
+   "pro": false
+  },
+  {
+   "m": "GET",
+   "p": "/shipping/carriers",
+   "pro": false
+  },
+  {
+   "m": "POST",
+   "p": "/checkout-fields/save-field-order",
+   "pro": false
+  },
+  {
+   "m": "POST",
+   "p": "/customers/{}/mark-email-verified",
+   "pro": false
+  },
+  {
+   "m": "POST",
+   "p": "/orders/{}/refund/{}/resync",
+   "pro": false
+  },
+  {
+   "m": "POST",
+   "p": "/orders/{}/shipments",
+   "pro": false
+  },
+  {
+   "m": "POST",
+   "p": "/orders/{}/shipments/dismiss-unconfirmed",
+   "pro": false
+  },
+  {
+   "m": "POST",
+   "p": "/orders/{}/shipments/quote",
+   "pro": false
+  },
+  {
+   "m": "POST",
+   "p": "/orders/{}/shipments/recheck-unconfirmed",
+   "pro": false
+  },
+  {
+   "m": "POST",
+   "p": "/orders/{}/shipments/{}/refresh-tracking",
+   "pro": false
+  },
+  {
+   "m": "POST",
+   "p": "/public/reviews/{}",
+   "pro": false
+  },
+  {
+   "m": "POST",
+   "p": "/reviews",
+   "pro": false
+  },
+  {
+   "m": "POST",
+   "p": "/reviews/bulk-action",
+   "pro": false
+  },
+  {
+   "m": "POST",
+   "p": "/reviews/bulk-reply",
+   "pro": false
+  },
+  {
+   "m": "POST",
+   "p": "/reviews/{}/reply",
+   "pro": false
+  },
+  {
+   "m": "POST",
+   "p": "/settings/mcp/enable-hub",
+   "pro": false
+  },
+  {
+   "m": "POST",
+   "p": "/settings/payment-methods/test-connection",
+   "pro": false
+  },
+  {
+   "m": "POST",
+   "p": "/shipping/carriers/{}/actions/{}",
+   "pro": false
+  },
+  {
+   "m": "PUT",
+   "p": "/orders/{}/shipments/{}",
+   "pro": false
+  },
+  {
+   "m": "PUT",
+   "p": "/public/reviews/{}/{}",
+   "pro": false
+  },
+  {
+   "m": "PUT",
+   "p": "/reviews/{}",
+   "pro": false
+  },
+  {
+   "m": "PUT",
+   "p": "/shipping/carriers/{}/settings",
+   "pro": false
+  }
+ ]
+}

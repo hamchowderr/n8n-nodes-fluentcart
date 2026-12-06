@@ -1,4 +1,6 @@
 import type { INodeProperties } from 'n8n-workflow';
+import { addOperations } from '../../shared/builder';
+import { subscriptionExtraOperations } from './extra';
 import {
 	SUBSCRIPTION_ALL_FIELDS,
 	SUBSCRIPTION_SIMPLE_FIELDS,
@@ -253,3 +255,5 @@ export const subscriptionFields: INodeProperties[] = [
 		SUBSCRIPTION_ALL_FIELDS,
 	),
 ];
+
+addOperations('subscription', subscriptionOperations, subscriptionFields, subscriptionExtraOperations);

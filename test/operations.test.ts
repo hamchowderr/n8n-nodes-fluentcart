@@ -2,6 +2,7 @@ import type { INodeProperties, INodePropertyOptions } from 'n8n-workflow';
 import { describe, expect, it } from 'vitest';
 import { Fluentcart } from '../nodes/Fluentcart/Fluentcart.node';
 import researchJson from '../docs/research/fluentcart-operations.json';
+import undocumentedJson from '../docs/research/fluentcart-undocumented-routes.json';
 
 interface ResearchOperation {
 	m: string;
@@ -9,7 +10,11 @@ interface ResearchOperation {
 	pro: boolean;
 }
 
-const research = researchJson as ResearchOperation[];
+// Routes the free plugin registers but the vendor docs leave out (verified on the live route index).
+const research = [
+	...(researchJson as ResearchOperation[]),
+	...(undocumentedJson.routes as ResearchOperation[]),
+];
 
 /** `/orders/{order}/subscriptions/{subscription}` → `/orders/{}/subscriptions/{}` */
 const normalise = (path: string) => path.replace(/\{\w+\}/g, '{}').replace(/\/$/, '');
