@@ -28,6 +28,15 @@ import { taxSetting } from './resources/taxSetting';
 import { reportFields, reportOperations } from './resources/report';
 import { shipment } from './resources/shipment';
 import { subscriptionFields, subscriptionOperations } from './resources/subscription';
+import { storeFile } from './resources/storeFile';
+import { productIntegration } from './resources/productIntegration';
+import { printTemplate } from './resources/printTemplate';
+import { onboarding } from './resources/onboarding';
+import { media } from './resources/media';
+import { lookup } from './resources/lookup';
+import { integration } from './resources/integration';
+import { dashboard } from './resources/dashboard';
+import { activity } from './resources/activity';
 
 export class Fluentcart implements INodeType {
 	description: INodeTypeDescription = {
@@ -65,18 +74,27 @@ export class Fluentcart implements INodeType {
 				type: 'options',
 				noDataExpression: true,
 				options: [
+					{ name: 'Activity', value: 'activity' },
 					{ name: 'Coupon', value: 'coupon' },
 					{ name: 'Customer', value: 'customer' },
 					{ name: 'Customer Address', value: 'customerAddress' },
+					{ name: 'Dashboard', value: 'dashboard' },
 					{ name: 'Email Notification', value: 'emailNotification' },
+					{ name: 'File', value: 'storeFile' },
+					{ name: 'Integration', value: 'integration' },
 					{ name: 'Label', value: 'label' },
 					{ name: 'License (Pro)', value: 'license' },
+					{ name: 'Lookup', value: 'lookup' },
+					{ name: 'Media', value: 'media' },
 					{ name: 'Module', value: 'module' },
+					{ name: 'Onboarding', value: 'onboarding' },
 					{ name: 'Order', value: 'order' },
 					{ name: 'Payment Method', value: 'paymentMethod' },
+					{ name: 'Print Template', value: 'printTemplate' },
 					{ name: 'Product', value: 'product' },
 					{ name: 'Product Attribute', value: 'productAttribute' },
 					{ name: 'Product Downloadable File', value: 'productDownload' },
+					{ name: 'Product Integration', value: 'productIntegration' },
 					{ name: 'Product Variant', value: 'productVariant' },
 					{ name: 'Renewal Invoice', value: 'renewal' },
 					{ name: 'Report', value: 'report' },
@@ -152,6 +170,24 @@ export class Fluentcart implements INodeType {
 			...taxRecord.fields,
 			taxSetting.operations,
 			...taxSetting.fields,
+			activity.operations,
+			...activity.fields,
+			dashboard.operations,
+			...dashboard.fields,
+			integration.operations,
+			...integration.fields,
+			lookup.operations,
+			...lookup.fields,
+			media.operations,
+			...media.fields,
+			onboarding.operations,
+			...onboarding.fields,
+			printTemplate.operations,
+			...printTemplate.fields,
+			productIntegration.operations,
+			...productIntegration.fields,
+			storeFile.operations,
+			...storeFile.fields,
 		],
 	};
 
