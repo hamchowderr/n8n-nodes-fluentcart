@@ -242,7 +242,11 @@ export function unwrap(path: string): PostReceiveAction {
 		items: INodeExecutionData[],
 	): Promise<INodeExecutionData[]> {
 		const value = getPath(items[0]?.json, path);
-		if (Array.isArray(value)) return value.map((json) => ({ json: json as IDataObject }));
+		if (Array.isArray(value)) {
+			return value.map((entry) => ({
+				json: (entry && typeof entry === 'object' ? entry : { value: entry }) as IDataObject,
+			}));
+		}
 		if (value && typeof value === 'object') return [{ json: value as IDataObject }];
 		return [];
 	};
@@ -442,6 +446,50 @@ export function addToBody(values: IDataObject): PreSendAction {
 		return {
 			...requestOptions,
 			body: { ...((requestOptions.body as IDataObject) ?? {}), ...values },
+		};
+	};
+}
+
+/**
+ * preSend factory: sends the input item's binary file as multipart/form-data,
+ * under `field`, with the other body fields as plain form fields. The binary
+ * property's name comes from the 'binaryPropertyName' parameter.
+ */
+export function multipartFile(field = 'file'): PreSendAction {
+	return async function (
+		this: IExecuteSingleFunctions,
+		requestOptions: IHttpRequestOptions,
+	): Promise<IHttpRequestOptions> {
+		const property = String(this.getNodeParameter('binaryPropertyName', 'data'));
+		const meta = this.helpers.assertBinaryData(property);
+		const content = await this.helpers.getBinaryDataBuffer(property);
+		const boundary = `----FluentCartN8n${Date.now().toString(16)}`;
+		const quote = (value: string) => value.replace(/["\r\n]/g, '_');
+		const parts: Buffer[] = [];
+		const fields = (requestOptions.body ?? {}) as IDataObject;
+		for (const [key, value] of Object.entries(fields)) {
+			if (value === undefined || value === null) continue;
+			const text = typeof value === 'object' ? JSON.stringify(value) : String(value);
+			parts.push(
+				Buffer.from(
+					`--${boundary}\r\nContent-Disposition: form-data; name="${quote(key)}"\r\n\r\n${text}\r\n`,
+				),
+			);
+		}
+		parts.push(
+			Buffer.from(
+				`--${boundary}\r\nContent-Disposition: form-data; name="${quote(field)}"; filename="${quote(meta.fileName ?? 'file')}"\r\nContent-Type: ${meta.mimeType}\r\n\r\n`,
+			),
+			content,
+			Buffer.from(`\r\n--${boundary}--\r\n`),
+		);
+		return {
+			...requestOptions,
+			body: Buffer.concat(parts),
+			headers: {
+				...(requestOptions.headers ?? {}),
+				'Content-Type': `multipart/form-data; boundary=${boundary}`,
+			},
 		};
 	};
 }
