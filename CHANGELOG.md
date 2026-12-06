@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0 (2026-12-06)
+
+- Covers every admin route of the free FluentCart plugin: 360 operations, up from 60.
+- Order, customer, subscription and product: the remaining operations (transactions, disputes, shipping and tax quotes, bulk actions, upgrade paths, taxonomy terms, renewal invoices, and more).
+- New resources: Activity, Dashboard, Email Notification, File, Integration, Lookup, Media, Module, Onboarding, Payment Method, Print Template, Product Attribute, Product Downloadable File, Product Integration, Review, Shipment, Shipping Class, Shipping Method, Shipping Setting, Shipping Zone, Storage Driver, Store Setting, Tax Class, Tax Rate, Tax Record and Tax Setting.
+- Report: 22 more reports, including customer insights, locations, sources, order mix, future renewals, installments and subscription cohorts and retention.
+- File and Media upload the input item's binary file.
+- Shopper-only routes (checkout, cart coupons, customer portal, public shop) are left out on purpose; the README says why.
+
 ## 0.2.0 (2026-12-05)
 
 - Order: **Create**. FluentCart prices the items (variant, quantity, optional custom price), a coupon code and a fixed discount, then saves a pending order.

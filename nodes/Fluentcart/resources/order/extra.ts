@@ -1,0 +1,508 @@
+import type { INodePropertyOptions } from 'n8n-workflow';
+import type { OpSpec, ParamSpec } from '../../shared/builder';
+import {
+	customerLocator,
+	ORDER_SIMPLE_FIELDS,
+	orderLocator,
+	subscriptionLocator,
+} from '../../shared/descriptions';
+import {
+	addToBody,
+	fillFromRecord,
+	keepCurrentValue,
+	refetch,
+	simplify,
+} from '../../shared/routing';
+import { pathToBody } from '../../shared/builder';
+
+const ORDER = '/orders/{orderId}';
+const order: ParamSpec = {
+	name: 'orderId',
+	label: 'Order',
+	description: '',
+	property: orderLocator,
+	to: 'path',
+};
+const transactionId: ParamSpec = {
+	name: 'transactionId',
+	label: 'Transaction ID',
+	description: "The transaction's ID, as listed by 'Get Transactions'",
+	required: true,
+	placeholder: 'e.g. 18',
+};
+
+const transactionStatuses: INodePropertyOptions[] = [
+	{ name: 'Authorized', value: 'authorized' },
+	{ name: 'Failed', value: 'failed' },
+	{ name: 'Pending', value: 'pending' },
+	{ name: 'Refunded', value: 'refunded' },
+	{ name: 'Succeeded', value: 'succeeded' },
+];
+
+const addressFields = (prefix: string): ParamSpec[] =>
+	(
+		[
+			['Name', 'name'],
+			['First Name', 'first_name'],
+			['Last Name', 'last_name'],
+			['Full Name', 'full_name'],
+			['Address Line 1', 'address_1'],
+			['Address Line 2', 'address_2'],
+			['City', 'city'],
+			['State', 'state'],
+			['Postcode', 'postcode'],
+			['Country', 'country'],
+		] as const
+	).map(([label, key]) => ({
+		name: `${prefix}${key.replace(/_(\w)/g, (_m, c: string) => c.toUpperCase()).replace(/^\w/, (c) => c.toUpperCase())}`,
+		label,
+		key,
+		optional: true,
+		description:
+			key === 'country' ? 'Two-letter country code, e.g. US' : `The address's ${label.toLowerCase()}`,
+	}));
+
+/** Order operations beyond the core ones, defined as tables (see shared/builder.ts). */
+export const orderExtraOperations: OpSpec[] = [
+	{
+		name: 'Set Note',
+		value: 'setNote',
+		action: 'Set order note',
+		description: "Set the order's internal note. It replaces the current note.",
+		method: 'POST',
+		path: '/notes/attach',
+		preSend: [pathToBody({ order_id: 'orderId' })],
+		params: [
+			{ ...order, to: 'none' },
+			{ name: 'setNoteText', label: 'Note', key: 'note', default: '', typeOptions: { rows: 3 }, placeholder: 'e.g. Customer asked for gift wrap', description: 'The note text. Leave empty to clear the note.' },
+		],
+	},
+	{
+		name: 'Accept Dispute',
+		value: 'acceptDispute',
+		action: 'Accept order dispute',
+		description: 'Accept a payment dispute (chargeback) on one of the order\'s transactions',
+		method: 'POST',
+		path: `${ORDER}/transactions/{transactionId}/accept-dispute`,
+		params: [
+			order,
+			transactionId,
+			{
+				name: 'disputeNote',
+				label: 'Note',
+				key: 'dispute_note',
+				optional: true,
+				description: 'A note kept with the dispute',
+			},
+		],
+	},
+	{
+		name: 'Add Custom Item',
+		value: 'addCustomItem',
+		action: 'Add custom item to order',
+		description: 'Add a line that is not a store product, such as a fee or a service, to an order',
+		method: 'POST',
+		path: `${ORDER}/create-custom`,
+		rootProperty: 'order_item',
+		params: [
+			order,
+			{
+				name: 'customItemTitle',
+				label: 'Title',
+				key: 'product.title',
+				required: true,
+				placeholder: 'e.g. Gift wrapping',
+				description: 'The line item title',
+			},
+			{
+				name: 'customItemPrice',
+				label: 'Price',
+				key: 'product.price',
+				type: 'number',
+				required: true,
+				description: 'Unit price in cents, e.g. 1500 for 15.00',
+			},
+			{
+				name: 'customItemQuantity',
+				label: 'Quantity',
+				key: 'product.quantity',
+				type: 'number',
+				default: 1,
+				required: true,
+				description: 'How many units',
+			},
+		],
+	},
+	{
+		name: 'Bulk Delete',
+		value: 'bulkDelete',
+		action: 'Delete many orders',
+		description: 'Permanently delete several orders with their items, transactions and notes',
+		method: 'POST',
+		path: '/orders/do-bulk-action',
+		preSend: [addToBody({ action: 'delete_orders' })],
+		params: [
+			{
+				name: 'orderIds',
+				label: 'Order IDs',
+				key: 'order_ids',
+				list: true,
+				required: true,
+				placeholder: 'e.g. 12, 13, 14',
+				description: 'Comma-separated IDs of the orders to delete',
+			},
+		],
+	},
+	{
+		name: 'Delete Test Orders',
+		value: 'deleteTestOrders',
+		action: 'Delete test orders',
+		description: 'Permanently delete every test-mode order in the store',
+		method: 'POST',
+		path: '/orders/do-bulk-action',
+		preSend: [addToBody({ action: 'delete_test_orders' })],
+	},
+	{
+		name: 'Calculate Shipping',
+		value: 'calculateShipping',
+		action: 'Calculate order shipping',
+		description: 'Work out the shipping charge (in cents) of a shipping method for a set of items',
+		method: 'POST',
+		path: '/orders/calculate-shipping',
+		params: [
+			{
+				name: 'shippingMethodId',
+				label: 'Shipping Method ID',
+				key: 'shipping_id',
+				type: 'number',
+				required: true,
+				description: "An enabled shipping method's ID, as listed by 'Get Shipping Methods'",
+			},
+			{
+				name: 'shippingItems',
+				label: 'Items (JSON)',
+				key: 'order_items',
+				type: 'json',
+				required: true,
+				default: '[{"id": 1, "quantity": 1}]',
+				description:
+					'The items as a JSON list, each with the variant ID as id and a quantity',
+			},
+		],
+	},
+	{
+		name: 'Calculate Tax',
+		value: 'calculateTax',
+		action: 'Calculate order tax',
+		description: 'Work out the tax (in cents) for a set of items shipped to an address',
+		method: 'POST',
+		path: '/orders/calculate-tax',
+		params: [
+			{
+				name: 'taxCountry',
+				label: 'Country',
+				key: 'country',
+				required: true,
+				placeholder: 'e.g. US',
+				description: 'Two-letter country code of the address',
+			},
+			{
+				name: 'taxItems',
+				label: 'Items (JSON)',
+				key: 'items',
+				type: 'json',
+				required: true,
+				default: '[{"post_id": 11, "object_id": 1, "subtotal": 10000, "quantity": 1}]',
+				description:
+					'The items as a JSON list: post_id (product), object_id (variant), subtotal in cents, quantity, and optional discount_total and shipping_charge in cents',
+			},
+			{ name: 'taxState', label: 'State', key: 'state', optional: true, description: 'State code, e.g. CA' },
+			{ name: 'taxCity', label: 'City', key: 'city', optional: true, description: 'City name' },
+			{ name: 'taxPostcode', label: 'Postcode', key: 'postcode', optional: true, description: 'Postcode or ZIP' },
+		],
+	},
+	{
+		name: 'Create Customer and Assign',
+		value: 'createAndChangeCustomer',
+		action: 'Create customer and assign to order',
+		description: 'Create a new customer and make them the customer of an order',
+		method: 'POST',
+		path: `${ORDER}/create-and-change-customer`,
+		params: [
+			order,
+			{
+				name: 'newCustomerEmail',
+				label: 'Email',
+				key: 'email',
+				required: true,
+				placeholder: 'e.g. name@email.com',
+				description: "The new customer's email",
+			},
+			{
+				name: 'newCustomerFullName',
+				label: 'Full Name',
+				key: 'full_name',
+				required: true,
+				description: "The new customer's full name",
+			},
+			{ name: 'newCustomerCity', label: 'City', key: 'city', optional: true, description: 'City' },
+			{
+				name: 'newCustomerCountry',
+				label: 'Country',
+				key: 'country',
+				optional: true,
+				description: 'Two-letter country code, e.g. US',
+			},
+			{ name: 'newCustomerState', label: 'State', key: 'state', optional: true, description: 'State code' },
+			{ name: 'newCustomerPostcode', label: 'Postcode', key: 'postcode', optional: true, description: 'Postcode or ZIP' },
+			{ name: 'newCustomerNotes', label: 'Notes', key: 'notes', optional: true, description: 'Notes about the customer' },
+			{
+				name: 'newCustomerUserId',
+				label: 'WordPress User ID',
+				key: 'user_id',
+				type: 'number',
+				optional: true,
+				description: 'Link the customer to this WordPress user',
+			},
+		],
+	},
+	{
+		name: 'Generate Missing Licenses',
+		value: 'generateMissingLicenses',
+		action: 'Generate missing order licenses',
+		description:
+			'Requires FluentCart Pro. Create the license keys an order should have but is missing.',
+		method: 'POST',
+		path: `${ORDER}/generate-missing-licenses`,
+		pro: true,
+		params: [order],
+	},
+	{
+		name: 'Get Currencies',
+		value: 'getCurrencies',
+		action: 'Get order currencies',
+		description: 'List the extra currencies orders can be created in, with their rates',
+		method: 'GET',
+		path: '/orders/currencies',
+		rootProperty: 'currencies',
+		limit: true,
+	},
+	{
+		name: 'Get Shipping Methods',
+		value: 'getShippingMethods',
+		action: 'Get order shipping methods',
+		description: 'List the shipping methods available for an address',
+		method: 'GET',
+		path: '/orders/shipping_methods',
+		params: [
+			{
+				name: 'shippingCountry',
+				label: 'Country',
+				key: 'country_code',
+				to: 'query',
+				required: true,
+				placeholder: 'e.g. US',
+				description: 'Two-letter country code',
+			},
+			{ name: 'shippingState', label: 'State', key: 'state', to: 'query', optional: true, description: 'State code, e.g. CA' },
+		],
+	},
+	{
+		name: 'Get Transaction',
+		value: 'getTransaction',
+		action: 'Get order transaction',
+		description: 'Retrieve one payment or refund transaction of an order',
+		method: 'GET',
+		path: `${ORDER}/transactions/{transactionId}`,
+		rootProperty: 'order.transactions',
+		params: [order, transactionId],
+	},
+	{
+		name: 'Get Transactions',
+		value: 'getTransactions',
+		action: 'Get order transactions',
+		description: 'List the payment and refund transactions of an order',
+		method: 'GET',
+		path: `${ORDER}/transactions`,
+		rootProperty: 'order.transactions',
+		params: [order],
+	},
+	{
+		name: 'Recalculate Statuses',
+		value: 'syncStatuses',
+		action: 'Recalculate order statuses',
+		description: "Work out the order's payment and order status again from its transactions",
+		method: 'PUT',
+		path: `${ORDER}/sync-statuses`,
+		params: [order],
+	},
+	{
+		name: 'Resync Refund',
+		value: 'resyncRefund',
+		action: 'Resync order refund',
+		description: 'Check a refund transaction with the payment gateway again and update it',
+		method: 'POST',
+		path: `${ORDER}/refund/{transactionId}/resync`,
+		params: [order, transactionId],
+	},
+	{
+		name: 'Set Address',
+		value: 'setAddress',
+		action: 'Set order address from customer',
+		description:
+			"Copy one of the customer's saved addresses onto the order as its billing or shipping address. Tax is recalculated.",
+		method: 'POST',
+		path: `${ORDER}/update-address-id`,
+		rootProperty: 'order',
+		simplifyFields: ORDER_SIMPLE_FIELDS,
+		params: [
+			order,
+			{
+				name: 'customerAddressId',
+				label: 'Customer Address ID',
+				key: 'address_id',
+				type: 'number',
+				required: true,
+				description: "The ID of one of the customer's saved addresses",
+			},
+			{
+				name: 'orderAddressType',
+				label: 'Address Type',
+				key: 'address_type',
+				type: 'options',
+				default: 'billing',
+				required: true,
+				description: 'Which order address to set',
+				options: [
+					{ name: 'Billing', value: 'billing' },
+					{ name: 'Shipping', value: 'shipping' },
+				],
+			},
+		],
+	},
+	{
+		name: 'Sync Transaction',
+		value: 'syncTransaction',
+		action: 'Sync order transaction',
+		description: 'Check a pending transaction with the payment gateway and update its status',
+		method: 'POST',
+		path: `${ORDER}/transactions/{transactionId}/sync`,
+		params: [order, transactionId],
+	},
+	{
+		name: 'Update',
+		value: 'update',
+		action: 'Update order',
+		description:
+			"Change an order's details, such as its note, invoice number or shipping total. Subscription orders can't be edited.",
+		method: 'POST',
+		path: ORDER,
+		preSend: [keepCurrentValue(ORDER, 'order', '', ['customer_id', 'order_items'])],
+		postReceive: [refetch(ORDER, 'order'), simplify(ORDER_SIMPLE_FIELDS)],
+		params: [
+			order,
+			{ name: 'orderNote', label: 'Note', key: 'note', optional: true, description: 'Order note' },
+			{ name: 'invoiceNo', label: 'Invoice Number', key: 'invoice_no', optional: true, description: 'Invoice number' },
+			{
+				name: 'orderShippingTotal',
+				label: 'Shipping Total',
+				key: 'shipping_total',
+				type: 'number',
+				optional: true,
+				description: 'Shipping charge in cents',
+			},
+			{
+				name: 'orderPaymentMethodTitle',
+				label: 'Payment Method Title',
+				key: 'payment_method_title',
+				optional: true,
+				description: 'The payment method name shown on the order',
+			},
+			{
+				name: 'orderCustomerId',
+				label: 'Customer ID',
+				key: 'customer_id',
+				type: 'number',
+				optional: true,
+				description: "Move the order to this customer. To create a new customer use 'Create Customer and Assign'.",
+			},
+			{
+				name: 'orderItemsJson',
+				label: 'Order Items (JSON)',
+				key: 'order_items',
+				type: 'json',
+				optional: true,
+				description:
+					"The full list of order items, as 'Get' returns them. Left out, the current items are kept.",
+			},
+		],
+	},
+	{
+		name: 'Update Address',
+		value: 'updateAddress',
+		action: 'Update order address',
+		description: "Edit the billing or shipping address stored on an order. Tax is recalculated.",
+		method: 'PUT',
+		path: `${ORDER}/address/{orderAddressId}`,
+		preSend: [pathToBody({ order_id: 'orderId', id: 'orderAddressId' })],
+		postReceive: [refetch(ORDER, 'order'), simplify(ORDER_SIMPLE_FIELDS)],
+		params: [
+			order,
+			{
+				name: 'orderAddressId',
+				label: 'Order Address ID',
+				required: true,
+				description: "The ID of the order's address, from billing_address.id or shipping_address.id in 'Get'",
+			},
+			...addressFields('orderAddress'),
+		],
+	},
+	{
+		name: 'Update Transaction Status',
+		value: 'updateTransactionStatus',
+		action: 'Update order transaction status',
+		description:
+			"Change the status of a transaction that isn't succeeded yet. To return money use 'Refund'.",
+		method: 'PUT',
+		path: `${ORDER}/transactions/{transactionId}/status`,
+		rootProperty: 'transaction',
+		params: [
+			order,
+			transactionId,
+			{
+				name: 'transactionStatus',
+				label: 'Status',
+				key: 'status',
+				type: 'options',
+				default: 'succeeded',
+				required: true,
+				description: 'The new transaction status',
+				options: transactionStatuses,
+			},
+		],
+	},
+];
+
+export const subscriptionLocatorParam: ParamSpec = {
+	name: 'subscriptionId',
+	label: 'Subscription',
+	description: '',
+	property: subscriptionLocator,
+	to: 'path',
+};
+
+export const customerLocatorParam: ParamSpec = {
+	name: 'customerId',
+	label: 'Customer',
+	description: '',
+	property: customerLocator,
+	to: 'path',
+};
+
+/** Fills `{order}` from the subscription's parent order (see subscription/index.ts). */
+export const withParentOrder = fillFromRecord(
+	'order',
+	'/subscriptions/{subscriptionId}',
+	'subscription',
+	'parent_order_id',
+);

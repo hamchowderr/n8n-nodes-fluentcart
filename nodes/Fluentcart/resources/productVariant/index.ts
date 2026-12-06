@@ -1,6 +1,8 @@
 import type { INodeProperties } from 'n8n-workflow';
 import { productLocator } from '../../shared/descriptions';
 import { operationRouting } from '../../shared/routing';
+import { addOperations } from '../../shared/builder';
+import { productVariantExtraOperations, variantIdField } from './extra';
 import { addProductToVariant, mergeVariant } from './hooks';
 
 const show = (operation: string[]) => ({ resource: ['productVariant'], operation });
@@ -110,21 +112,9 @@ function variantFields(): INodeProperties[] {
 }
 
 export const productVariantFields: INodeProperties[] = [
-	{ ...productLocator, displayOptions: { show: { resource: ['productVariant'] } } },
-	{
-		displayName: 'Variant Name or ID',
-		name: 'variantId',
-		type: 'options',
-		required: true,
-		default: '',
-		typeOptions: {
-			loadOptionsMethod: 'getProductVariants',
-			loadOptionsDependsOn: ['productId.value'],
-		},
-		displayOptions: { show: show(['delete', 'update']) },
-		description:
-			'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
-	},
+	{ ...productLocator, displayOptions: { show: show(['create', 'delete', 'getAll', 'update']) } },
+	{ ...variantIdField, displayOptions: { show: show(['delete', 'update']) } },
+
 	{
 		displayName: 'Title',
 		name: 'title',
@@ -200,3 +190,5 @@ export const productVariantFields: INodeProperties[] = [
 		routing: { output: { maxResults: '={{ $value }}' } },
 	},
 ];
+
+addOperations('productVariant', productVariantOperations, productVariantFields, productVariantExtraOperations);

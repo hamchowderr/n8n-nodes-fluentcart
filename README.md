@@ -25,7 +25,7 @@
 
 Two nodes and one credential:
 
-- **FluentCart** does things in your store: 60 operations across coupons, customers and their addresses, labels, licenses, orders, products and their variants, reports and subscriptions. It is also usable as a tool by n8n AI agents.
+- **FluentCart** does things in your store: 360 operations that cover every admin route of the free FluentCart plugin, from orders, customers, products, coupons and subscriptions to shipping, tax, settings, integrations and reports, plus licenses on FluentCart Pro. It is also usable as a tool by n8n AI agents.
 - **FluentCart Trigger** starts a workflow for each new order, customer, subscription or license.
 
 Pick any record from a searchable list, by ID, or by pasting its FluentCart admin URL, such as `https://example.com/wp-admin/admin.php?page=fluent-cart#/orders/42/view`.
@@ -123,16 +123,43 @@ Follow the [installation guide](https://docs.n8n.io/integrations/community-nodes
 
 | Resource | Operations |
 |---|---|
-| Coupon | Create, Delete, Get, Get Many, Update |
-| Customer | Create, Get, Get Many, Get Orders, Update |
+| Activity | Delete, Get Many, Mark Read |
+| Coupon | Create, Delete, Get, Get Codes, Get Many, Get Settings, Update, Update Settings |
+| Customer | Bulk Delete, Bulk Set Status, Create, Get, Get Linkable Users, Get Many, Get Orders, Get Orders With Items, Get Stats, Link User, Mark Email Verified, Recalculate Lifetime Value, Set Labels, Unlink User, Update |
 | Customer Address | Create, Delete, Get Many, Set Primary, Update |
-| Label | Create, Get Many, Set (on an order or a customer) |
+| Dashboard | Get Setup Checklist, Get Stats, Get Widgets, Run Data Backfills |
+| Email Notification | Get, Get Digest Settings, Get Many, Get Reminder Settings, Get Settings, Get Shortcodes, Preview Template, Save Digest Settings, Save Reminder Settings, Send Manual Reminder, Send Test Digest, Set Active, Update, Update Settings |
+| File | Delete, Get Buckets, Get Many, Upload |
+| Integration | Delete Feed, Get Add-Ons, Get Dynamic Options, Get Feed Settings, Get Feeds, Get Merge Fields, Get Settings, Install Add-On, Run Chained Request, Save Feed, Save Settings, Set Feed Status |
+| Label | Create, Get Many, Set |
 | License (FluentCart Pro) | Delete, Extend Validity, Get, Get Many, Regenerate Key, Update Activation Limit, Update Status |
-| Order | Change Customer, Create, Delete, Get, Get Many, Mark as Paid, Refund, Update Status |
-| Product | Create, Delete, Duplicate, Get, Get Many, Update Stock |
-| Product Variant | Create, Delete, Get Many, Update |
-| Report | Get Coupons, Get Customers, Get Dashboard Stats, Get Orders, Get Payment Methods, Get Product Sales, Get Refunds, Get Revenue, Get Subscription Health, Get Subscriptions, Get Top Products |
-| Subscription | Cancel, Charge Now, Get, Get Many, Skip Renewal, Update |
+| Lookup | Get App Config, Get Countries, Get Country Info, Get Filter Options, Get Search Options |
+| Media | Get Many, Upload, Upload for Editor |
+| Module | Activate Add-On, Get Add-Ons, Get Many, Install Add-On, Update, Verify Turnstile Keys |
+| Onboarding | Create Page, Create Pages, Get, Save, Save Tax |
+| Order | Accept Dispute, Add Custom Item, Bulk Delete, Calculate Shipping, Calculate Tax, Change Customer, Create, Create Customer and Assign, Delete, Delete Test Orders, Generate Missing Licenses, Get, Get Currencies, Get Many, Get Shipping Methods, Get Transaction, Get Transactions, Mark as Paid, Recalculate Statuses, Refund, Resync Refund, Set Address, Set Note, Sync Transaction, Update, Update Address, Update Status, Update Transaction Status |
+| Payment Method | Activate Add-On, Check PayPal Webhook, Disconnect, Exchange PayPal Seller Token, Get Connection Info, Get Many, Get Settings, Install Add-On, Reorder, Save Design, Set Up PayPal Webhook, Test Connection, Update Settings |
+| Print Template | Get Many, Update |
+| Product | Add Term, Bulk Create, Bulk Delete, Bulk Duplicate, Bulk Update, Change Variation Type, Create, Create Sample Product, Create Upgrade Path, Delete, Delete Upgrade Path, Duplicate, Find Subscription Variants, Get, Get Bulk Edit Data, Get Bundle Items, Get Child Terms, Get Excerpt Word Limit, Get Many, Get Pricing Widgets, Get Related, Get Several by ID, Get Terms, Get Upgrade Paths, Remove Shipping Class, Remove Tax Class, Remove Term, Save Bundle Items, Search, Search Variant Options, Search Variants, Set Description Editor, Set Manage Stock, Set Shipping Class, Set Tax Class, Set Tax Exempt, Set Terms, Set Variant Options, Suggest SKU, Update, Update Stock, Update Upgrade Path |
+| Product Attribute | Add Values, Create, Delete, Delete Value, Get, Get Library, Get Many, Get Values, Reorder, Reorder Values, Update, Update Value |
+| Product Downloadable File | Add, Delete, Get Download Link, Update |
+| Product Integration | Delete, Get Many, Get Settings, Save, Set Status |
+| Product Variant | Bulk Update Prices, Create, Delete, Get Many, Get Several by ID, Get Upgrade Options, List Across Products, Set Media, Set Pricing Table, Set Tax Exempt, Update, Update Many |
+| Renewal Invoice | Get, Get Many, Resend, Void |
+| Report | Generate Retention Snapshots, Get Country Heat Map, Get Coupon Breakdown, Get Coupons, Get Customer Insights, Get Customers, Get Dashboard Stats, Get Failed Orders, Get Future Renewals, Get Installments, Get Installments at Risk, Get Locations, Get New vs Returning Customers, Get Order Mix, Get Orders, Get Overview, Get Payment Methods, Get Product Sales, Get Recent Activities, Get Recent Orders, Get Refunds, Get Report Meta, Get Revenue, Get Sales Growth, Get Source Channels, Get Sources, Get Subscription Cohorts, Get Subscription Health, Get Subscription Retention, Get Subscription Variations, Get Subscriptions, Get Top Products, Run Retention Snapshot Step |
+| Review | Bulk Approve, Bulk Delete, Bulk Mark as Pending, Bulk Mark as Spam, Bulk Reply, Bulk Trash, Create, Delete, Delete Reply, Get, Get Many, Get Stats, Reply, Update |
+| Shipment | Create, Delete, Dismiss Unconfirmed, Get Label, Get Many, Get Quote, Recheck Unconfirmed, Refresh Tracking, Update Status |
+| Shipping Class | Create, Delete, Get, Get Many, Update |
+| Shipping Method | Create, Delete, Update |
+| Shipping Setting | Get Carrier Options, Get Carriers, Get Packages, Run Carrier Action, Save Packages, Update Carrier Settings |
+| Shipping Zone | Create, Delete, Get, Get Countries, Get Many, Get States, Reorder, Update |
+| Storage Driver | Create Bucket, Get, Get Active, Get Many, List Buckets, Reset, Set Status, Update, Verify |
+| Store Setting | Enable MCP Hub, Get, Get Checkout Fields, Get MCP Config Snippets, Get MCP Status, Get Permissions, Get Shortcodes, Install MCP Adapter, Save Checkout Fields, Save Confirmation, Save Permissions, Set Address Field Order, Toggle MCP, Update |
+| Subscription | Cancel, Charge Now, Create Renewal, Get, Get Early Payment Link, Get Many, Pause, Reactivate, Resume, Skip Renewal, Sync From Gateway, Update, Update Gateway IDs, Verify Gateway IDs |
+| Tax Class | Create, Delete, Get Many |
+| Tax Rate | Create, Delete, Delete Shipping Override, Get Country Rates, Get Many, Set Shipping Override, Update |
+| Tax Record | Get Many, Mark as Filed |
+| Tax Setting | Add Preset Country Rates, Delete Category Override, Delete EU VAT Registration, Get, Get Category Overrides, Get Country Tax ID, Get EU VAT Overrides, Get OSS Rates, Get Preset Rates, Reset EU VAT Rates, Save Category Override, Save EU Cross-Border Settings, Save EU VAT Registration, Save OSS Rates, Set Country Tax ID, Set Country Tax Status, Update |
 
 **FluentCart Trigger** (polling)
 
@@ -144,6 +171,8 @@ Follow the [installation guide](https://docs.n8n.io/integrations/community-nodes
 The trigger checks FluentCart on the schedule you set and starts the workflow once for each new record. The first check after you activate the workflow only records where to start, so older records don't start it.
 
 Operations marked FluentCart Pro need FluentCart Pro on your site.
+
+**What the node leaves out, and why.** FluentCart's REST API also has routes made for the shopper's browser rather than for a store admin: the checkout and cart (place order, apply or remove a coupon on the cart), the customer portal (`customer-profile/*`, a signed-in shopper's own orders, subscriptions, downloads and addresses), the public shop (`public/*`) and the storefront login. They act as the visiting shopper, through cookies and nonces of a browser session, so they don't work with the application password a workflow uses. Pro-only modules (order bumps, roles and permissions, inventory, data export, PDF templates, saved views and the Pro reports) wait for the Pro release.
 
 ---
 
@@ -175,7 +204,7 @@ SetEnvIf Authorization "(.*)" HTTP_AUTHORIZATION=$1
 
 - n8n 2.46.1 or later.
 - Built against the FluentCart REST API (`fluent-cart/v2`) as documented in November 2026.
-- Checked against a live FluentCart store (free plugin, 2.3.3, then 2.3.4 for the 0.2.0 resources) in December 2026. Licenses need FluentCart Pro and haven't been run against a live Pro store yet.
+- Checked against a live FluentCart store (free plugin, 2.3.3, then 2.3.4 from 0.2.0 on) in December 2026. Licenses need FluentCart Pro and haven't been run against a live Pro store yet. A few operations that install plugins, disconnect payment gateways or send email were not run live.
 - Tested with n8n-workflow 3.4.1.
 
 ---

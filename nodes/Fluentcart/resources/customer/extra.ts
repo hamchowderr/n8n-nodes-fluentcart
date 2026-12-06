@@ -1,0 +1,161 @@
+import type { OpSpec, ParamSpec } from '../../shared/builder';
+import { CUSTOMER_SIMPLE_FIELDS, customerLocator } from '../../shared/descriptions';
+import { addToBody, refetch } from '../../shared/routing';
+
+const CUSTOMER = '/customers/{customerId}';
+const customer: ParamSpec = {
+	name: 'customerId',
+	label: 'Customer',
+	description: '',
+	property: customerLocator,
+	to: 'path',
+};
+const customerIds: ParamSpec = {
+	name: 'customerIds',
+	label: 'Customer IDs',
+	key: 'customer_ids',
+	list: true,
+	required: true,
+	placeholder: 'e.g. 5, 6, 7',
+	description: 'Comma-separated IDs of the customers',
+};
+
+/** Customer operations beyond the core ones (see shared/builder.ts). */
+export const customerExtraOperations: OpSpec[] = [
+	{
+		name: 'Bulk Delete',
+		value: 'bulkDelete',
+		action: 'Delete many customers',
+		description: 'Permanently delete several customers',
+		method: 'POST',
+		path: '/customers/do-bulk-action',
+		preSend: [addToBody({ action: 'delete_customers' })],
+		params: [customerIds],
+	},
+	{
+		name: 'Bulk Set Status',
+		value: 'bulkSetStatus',
+		action: 'Set status of many customers',
+		description: 'Make several customers active or inactive',
+		method: 'POST',
+		path: '/customers/do-bulk-action',
+		preSend: [addToBody({ action: 'change_customer_status' })],
+		params: [
+			customerIds,
+			{
+				name: 'newCustomerStatus',
+				label: 'Status',
+				key: 'new_status',
+				type: 'options',
+				required: true,
+				default: 'active',
+				description: 'The status to give the customers',
+				options: [
+					{ name: 'Active', value: 'active' },
+					{ name: 'Inactive', value: 'inactive' },
+				],
+			},
+		],
+	},
+	{
+		name: 'Get Linkable Users',
+		value: 'getAttachableUsers',
+		action: 'Get linkable WordPress users',
+		description: 'List WordPress users that are not linked to a customer yet',
+		method: 'GET',
+		path: '/customers/attachable-user',
+		rootProperty: 'users',
+		limit: true,
+	},
+	{
+		name: 'Get Stats',
+		value: 'getStats',
+		action: 'Get customer stats',
+		description: "Retrieve the stat widgets shown on a customer's page",
+		method: 'GET',
+		path: '/customers/get-stats/{customerId}',
+		rootProperty: 'widgets',
+		params: [customer],
+	},
+	{
+		name: 'Get Orders With Items',
+		value: 'getOrdersWithItems',
+		action: 'Get customer orders with items',
+		description: "List all of a customer's orders, each with the items bought",
+		method: 'GET',
+		path: `${CUSTOMER}/order`,
+		rootProperty: 'data.data',
+		params: [customer],
+	},
+	{
+		name: 'Link User',
+		value: 'attachUser',
+		action: 'Link customer to WordPress user',
+		description: 'Link a customer to a WordPress user account',
+		method: 'POST',
+		path: `${CUSTOMER}/attachable-user`,
+		postReceive: [refetch(CUSTOMER, 'customer')],
+		simplifyFields: CUSTOMER_SIMPLE_FIELDS,
+		params: [
+			customer,
+			{
+				name: 'wpUserId',
+				label: 'WordPress User ID',
+				key: 'user_id',
+				required: true,
+				placeholder: 'e.g. 12',
+				description: "The WordPress user's ID, from 'Get Linkable Users'",
+			},
+		],
+	},
+	{
+		name: 'Mark Email Verified',
+		value: 'markEmailVerified',
+		action: 'Mark customer email verified',
+		description: "Mark the email of a customer's WordPress account as verified",
+		method: 'POST',
+		path: `${CUSTOMER}/mark-email-verified`,
+		params: [customer],
+	},
+	{
+		name: 'Recalculate Lifetime Value',
+		value: 'recalculateLtv',
+		action: 'Recalculate customer lifetime value',
+		description: "Work out a customer's purchase count, lifetime value and average order value again",
+		method: 'POST',
+		path: `${CUSTOMER}/recalculate-ltv`,
+		rootProperty: 'customer',
+		params: [customer],
+	},
+	{
+		name: 'Set Labels',
+		value: 'setLabels',
+		action: 'Set customer labels',
+		description: 'Replace the labels on a customer with the chosen ones. Choose none to clear them.',
+		method: 'PUT',
+		path: `${CUSTOMER}/additional-info`,
+		params: [
+			customer,
+			{
+				name: 'customerLabelIds',
+				label: 'Label Names or IDs',
+				key: 'labels',
+				type: 'multiOptions',
+				loadOptionsMethod: 'getLabels',
+				description:
+					'The labels the customer should have. Choose from the list, or specify IDs using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.',
+			},
+		],
+	},
+	{
+		name: 'Unlink User',
+		value: 'detachUser',
+		action: 'Unlink customer from WordPress user',
+		description: "Remove the link between a customer and their WordPress user account",
+		method: 'POST',
+		path: `${CUSTOMER}/detach-user`,
+		postReceive: [refetch(CUSTOMER, 'customer')],
+		simplifyFields: CUSTOMER_SIMPLE_FIELDS,
+		params: [customer],
+	},
+];
