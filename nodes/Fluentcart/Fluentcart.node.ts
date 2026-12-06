@@ -50,7 +50,7 @@ export class Fluentcart implements INodeType {
 		version: 1,
 		subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
 		description:
-			'Manage orders, customers, products, coupons, labels and subscriptions in FluentCart, and read its reports',
+			'Manage orders, customers, products, coupons, subscriptions, shipping, tax and store settings in FluentCart, and read its reports',
 		defaults: {
 			name: 'FluentCart',
 		},
