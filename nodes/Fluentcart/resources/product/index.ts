@@ -4,7 +4,9 @@ import {
 	PRODUCT_SIMPLE_FIELDS,
 	productLocator,
 } from '../../shared/descriptions';
+import { addOperations } from '../../shared/builder';
 import { getManyFields, operationRouting, outputFields } from '../../shared/routing';
+import { productExtraOperations } from './extra';
 
 const show = (operation: string[]) => ({ resource: ['product'], operation });
 const PRODUCT_PATH = '/products/{productId}';
@@ -273,3 +275,5 @@ export const productFields: INodeProperties[] = [
 	},
 	...outputFields(show(['get', 'getAll']), PRODUCT_SIMPLE_FIELDS, PRODUCT_ALL_FIELDS, 'ID'),
 ];
+
+addOperations('product', productOperations, productFields, productExtraOperations);

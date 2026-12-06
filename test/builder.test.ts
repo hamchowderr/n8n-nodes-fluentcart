@@ -205,6 +205,33 @@ describe('addOperations', () => {
 	});
 });
 
+describe('addOperations on a parameter shown for every operation', () => {
+	it('keeps it shown for every operation', () => {
+		const operations: INodeProperties = {
+			displayName: 'Operation',
+			name: 'operation',
+			type: 'options',
+			options: [{ name: 'Get', value: 'get' }],
+			default: 'get',
+		};
+		const fields: INodeProperties[] = [
+			{ ...orderLocator, displayOptions: { show: { resource: ['order'] } } },
+		];
+		addOperations('order', operations, fields, [
+			{
+				name: 'Sync',
+				value: 'sync',
+				action: 'Sync order',
+				description: 'Sync',
+				method: 'PUT',
+				path: '/orders/{orderId}/sync',
+				params: [{ name: 'orderId', label: 'Order', description: '', property: orderLocator }],
+			},
+		]);
+		expect(fields[0].displayOptions?.show).toEqual({ resource: ['order'] });
+	});
+});
+
 describe('pathToBody', () => {
 	it('copies path IDs into the body', async () => {
 		const ctx = context({ orderId: { __rl: true, mode: 'id', value: '16' }, orderAddressId: '9' });

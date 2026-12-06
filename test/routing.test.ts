@@ -16,10 +16,12 @@ import {
 	checkResponse,
 	keepCurrentValue,
 	markDeleted,
+	multipartFile,
 	paginateAll,
 	resolvePathParameters,
 	outputFields,
 	simplify,
+	splitList,
 	unwrap,
 } from '../nodes/Fluentcart/shared/routing';
 
@@ -114,6 +116,42 @@ describe('postReceive helpers', () => {
 			ok({}),
 		);
 		expect(out).toHaveLength(2);
+	});
+
+	it('unwrap wraps plain values in a list as { value }', async () => {
+		const { ctx } = context({});
+		const out = await unwrap('coupons').call(ctx, items({ coupons: ['SAVE10', 'VIP'] }), ok({}));
+		expect(out.map((i) => i.json)).toEqual([{ value: 'SAVE10' }, { value: 'VIP' }]);
+	});
+
+	it('multipartFile sends the binary file and the body fields as form data', async () => {
+		const { ctx } = context({ binaryPropertyName: 'doc' });
+		const helpers = ctx.helpers as unknown as Record<string, unknown>;
+		helpers.assertBinaryData = vi.fn(() => ({ fileName: 'guide.zip', mimeType: 'application/zip', data: '' }));
+		helpers.getBinaryDataBuffer = vi.fn(async () => Buffer.from('PK-bytes'));
+		const out = await multipartFile('file').call(ctx, {
+			url: '/files/upload',
+			method: 'POST',
+			body: { name: 'guide', driver: 'local' },
+		});
+		expect(helpers.assertBinaryData).toHaveBeenCalledWith('doc');
+		const contentType = String((out.headers as IDataObject)['Content-Type']);
+		expect(contentType).toMatch(/^multipart\/form-data; boundary=/);
+		const text = (out.body as Buffer).toString();
+		expect(text).toContain('name="name"\r\n\r\nguide\r\n');
+		expect(text).toContain('name="driver"\r\n\r\nlocal\r\n');
+		expect(text).toContain('name="file"; filename="guide.zip"\r\nContent-Type: application/zip\r\n\r\nPK-bytes');
+		expect(text.trimEnd().endsWith('--')).toBe(true);
+	});
+
+	it('splitList returns one item per entry of a bare list, and wraps a bare true', async () => {
+		const { ctx } = context({});
+		const list = [{ json: [{ id: 1 }, 7] as unknown as IDataObject }];
+		expect((await splitList.call(ctx, list)).map((i) => i.json)).toEqual([{ id: 1 }, { value: 7 }]);
+		const yes = [{ json: true as unknown as IDataObject }];
+		expect((await splitList.call(ctx, yes))[0].json).toEqual({ success: true });
+		const record = items({ id: 3 });
+		expect(await splitList.call(ctx, record)).toBe(record);
 	});
 
 	it('simplify keeps the listed fields for Output > Simplified', async () => {

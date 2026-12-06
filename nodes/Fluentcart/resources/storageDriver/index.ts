@@ -1,0 +1,125 @@
+import { defineResource } from '../../shared/builder';
+
+const driverParam = {
+	name: 'storageDriver',
+	label: 'Driver',
+	key: 'driver',
+	required: true,
+	placeholder: 'e.g. s3',
+	description: "The storage driver's key, from 'Get Many'",
+};
+
+const settingsParam = {
+	name: 'driverSettings',
+	label: 'Settings (JSON)',
+	key: 'settings',
+	type: 'json' as const,
+	required: true,
+	default: '{"access_key": "", "secret_key": "", "bucket": "", "region": ""}',
+	description: "The driver settings, in the shape 'Get' returns",
+};
+
+/** Where downloadable product files are stored (local, Amazon S3 and others). */
+export const storageDriver = defineResource('storageDriver', 'getAll', [
+	{
+		name: 'Create Bucket',
+		value: 'createBucket',
+		action: 'Create storage driver bucket',
+		description: 'Create a bucket with the given driver settings',
+		method: 'POST',
+		path: '/settings/storage-drivers/create-bucket',
+		params: [driverParam, settingsParam],
+	},
+	{
+		name: 'Get',
+		value: 'get',
+		action: 'Get storage driver',
+		description: "Retrieve a storage driver's settings and fields",
+		method: 'GET',
+		path: '/settings/storage-drivers/{storageDriver}',
+		params: [{ ...driverParam, to: 'path' as const }],
+	},
+	{
+		name: 'Get Active',
+		value: 'getActive',
+		action: 'Get active storage drivers',
+		description: 'List the storage drivers that are switched on',
+		method: 'GET',
+		path: '/settings/storage-drivers/active-drivers',
+		rootProperty: 'drivers',
+	},
+	{
+		name: 'Get Many',
+		value: 'getAll',
+		action: 'Get many storage drivers',
+		description: 'List every storage driver',
+		method: 'GET',
+		path: '/settings/storage-drivers',
+		rootProperty: 'drivers',
+	},
+	{
+		name: 'List Buckets',
+		value: 'listBuckets',
+		action: 'List storage driver buckets',
+		description: 'List the buckets the given driver settings can reach',
+		method: 'POST',
+		path: '/settings/storage-drivers/bucket-list',
+		rootProperty: 'options',
+		params: [
+			driverParam,
+			settingsParam,
+			{ name: 'bucketQuery', label: 'Search', key: 'query', optional: true, placeholder: 'e.g. downloads', description: 'Only buckets whose name contains this text' },
+		],
+	},
+	{
+		name: 'Reset',
+		value: 'reset',
+		action: 'Reset storage driver',
+		description: "Clear a storage driver's saved settings",
+		method: 'POST',
+		path: '/settings/storage-drivers/reset',
+		params: [driverParam],
+	},
+	{
+		name: 'Set Status',
+		value: 'setStatus',
+		action: 'Set storage driver status',
+		description: 'Switch a storage driver on or off',
+		method: 'POST',
+		path: '/settings/storage-drivers/change-status',
+		params: [
+			driverParam,
+			{
+				name: 'driverStatus',
+				label: 'Status',
+				key: 'status',
+				type: 'options' as const,
+				required: true,
+				default: 'yes',
+				description: 'Whether the driver is on',
+				options: [
+					{ name: 'Off', value: 'no' },
+					{ name: 'On', value: 'yes' },
+				],
+			},
+		],
+	},
+	{
+		name: 'Update',
+		value: 'update',
+		action: 'Update storage driver',
+		description: "Save a storage driver's settings",
+		method: 'POST',
+		path: '/settings/storage-drivers',
+		params: [driverParam, settingsParam],
+	},
+	{
+		name: 'Verify',
+		value: 'verify',
+		action: 'Verify storage driver',
+		description: 'Check that the given driver settings can connect',
+		method: 'POST',
+		path: '/settings/storage-drivers/verify-info',
+		params: [driverParam, settingsParam],
+	},
+]);
