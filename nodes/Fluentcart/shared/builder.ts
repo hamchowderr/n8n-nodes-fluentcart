@@ -104,6 +104,16 @@ export function parseJsonParameter(
 	}
 }
 
+/** A comma-separated list, a single number or an array, as a list of strings. */
+function toList(value: unknown): string[] {
+	if (Array.isArray(value)) return value.map((part) => String(part).trim()).filter((part) => part !== '');
+	if (typeof value === 'number') return [String(value)];
+	return String(value ?? '')
+		.split(',')
+		.map((part) => part.trim())
+		.filter((part) => part !== '');
+}
+
 function setDeep(target: IDataObject, key: string, value: unknown): IDataObject {
 	const parts = key.split('.');
 	const root: IDataObject = { ...target };
@@ -142,12 +152,7 @@ function sendParams(params: ParamSpec[], collection: string): PreSendAction {
 				continue;
 			}
 			if (param.type === 'json') value = parseJsonParameter(this, value, param.label);
-			if (param.list && typeof value === 'string') {
-				value = value
-					.split(',')
-					.map((part) => part.trim())
-					.filter((part) => part !== '');
-			}
+			if (param.list) value = toList(value);
 			const key = param.key ?? param.name;
 			if (param.to === 'query') {
 				qs = setDeep(qs, key, value);
