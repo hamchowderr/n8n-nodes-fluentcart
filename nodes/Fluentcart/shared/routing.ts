@@ -48,6 +48,8 @@ export interface OperationSpec {
 	preSend?: PreSendAction[];
 	/** Extra postReceive steps, run after unwrapping and simplifying. */
 	postReceive?: PostReceiveAction[];
+	/** The response is a file: read it as raw bytes. */
+	binary?: boolean;
 }
 
 function itemIndexOf(context: IExecuteSingleFunctions): number {
@@ -312,7 +314,9 @@ export function operationRouting(spec: OperationSpec): INodePropertyOptions['rou
 	postReceive.push(...(spec.postReceive ?? []));
 
 	return {
-		request: { method: spec.method, url: spec.path },
+		request: spec.binary
+			? { method: spec.method, url: spec.path, encoding: 'arraybuffer', json: false }
+			: { method: spec.method, url: spec.path },
 		send: { preSend: [...(spec.prepare ?? []), resolvePathParameters, ...(spec.preSend ?? [])] },
 		output: { postReceive },
 	};
