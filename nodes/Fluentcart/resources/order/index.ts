@@ -1,4 +1,6 @@
 import type { INodeProperties } from 'n8n-workflow';
+import { addOperations } from '../../shared/builder';
+import { orderExtraOperations } from './extra';
 import {
 	ORDER_ALL_FIELDS,
 	ORDER_SIMPLE_FIELDS,
@@ -452,3 +454,5 @@ export const orderFields: INodeProperties[] = [
 	},
 	...outputFields(show(['get', 'getAll']), ORDER_SIMPLE_FIELDS, ORDER_ALL_FIELDS),
 ];
+
+addOperations('order', orderOperations, orderFields, orderExtraOperations);
