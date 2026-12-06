@@ -20,6 +20,7 @@ import {
 	resolvePathParameters,
 	outputFields,
 	simplify,
+	splitList,
 	unwrap,
 } from '../nodes/Fluentcart/shared/routing';
 
@@ -114,6 +115,16 @@ describe('postReceive helpers', () => {
 			ok({}),
 		);
 		expect(out).toHaveLength(2);
+	});
+
+	it('splitList returns one item per entry of a bare list, and wraps a bare true', async () => {
+		const { ctx } = context({});
+		const list = [{ json: [{ id: 1 }, 7] as unknown as IDataObject }];
+		expect((await splitList.call(ctx, list)).map((i) => i.json)).toEqual([{ id: 1 }, { value: 7 }]);
+		const yes = [{ json: true as unknown as IDataObject }];
+		expect((await splitList.call(ctx, yes))[0].json).toEqual({ success: true });
+		const record = items({ id: 3 });
+		expect(await splitList.call(ctx, record)).toBe(record);
 	});
 
 	it('simplify keeps the listed fields for Output > Simplified', async () => {

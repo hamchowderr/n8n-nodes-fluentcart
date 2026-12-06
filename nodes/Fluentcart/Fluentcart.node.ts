@@ -8,7 +8,10 @@ import { licenseFields, licenseOperations } from './resources/license';
 import { orderFields, orderOperations } from './resources/order';
 import { productFields, productOperations } from './resources/product';
 import { productVariantFields, productVariantOperations } from './resources/productVariant';
+import { productAttribute } from './resources/productAttribute';
+import { productDownload } from './resources/productDownload';
 import { renewal } from './resources/renewal';
+import { review } from './resources/review';
 import { reportFields, reportOperations } from './resources/report';
 import { shipment } from './resources/shipment';
 import { subscriptionFields, subscriptionOperations } from './resources/subscription';
@@ -56,9 +59,12 @@ export class Fluentcart implements INodeType {
 					{ name: 'License (Pro)', value: 'license' },
 					{ name: 'Order', value: 'order' },
 					{ name: 'Product', value: 'product' },
+					{ name: 'Product Attribute', value: 'productAttribute' },
+					{ name: 'Product Downloadable File', value: 'productDownload' },
 					{ name: 'Product Variant', value: 'productVariant' },
 					{ name: 'Renewal Invoice', value: 'renewal' },
 					{ name: 'Report', value: 'report' },
+					{ name: 'Review', value: 'review' },
 					{ name: 'Shipment', value: 'shipment' },
 					{ name: 'Subscription', value: 'subscription' },
 				],
@@ -78,12 +84,18 @@ export class Fluentcart implements INodeType {
 			...orderFields,
 			productOperations,
 			...productFields,
+			productAttribute.operations,
+			...productAttribute.fields,
+			productDownload.operations,
+			...productDownload.fields,
 			productVariantOperations,
 			...productVariantFields,
 			renewal.operations,
 			...renewal.fields,
 			reportOperations,
 			...reportFields,
+			review.operations,
+			...review.fields,
 			shipment.operations,
 			...shipment.fields,
 			subscriptionOperations,

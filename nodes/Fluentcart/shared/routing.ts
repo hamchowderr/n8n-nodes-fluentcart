@@ -249,6 +249,23 @@ export function unwrap(path: string): PostReceiveAction {
 }
 
 /**
+ * Some routes answer with a bare JSON list (one item per entry) or a bare
+ * `true` (`{ success: true }`).
+ */
+export async function splitList(
+	this: IExecuteSingleFunctions,
+	items: INodeExecutionData[],
+): Promise<INodeExecutionData[]> {
+	if (items.length !== 1) return items;
+	const body = items[0].json as unknown;
+	if (typeof body === 'boolean') return [{ json: { success: body } }];
+	if (!Array.isArray(body)) return items;
+	return (body as unknown[]).map((json) => ({
+		json: (json && typeof json === 'object' ? json : { value: json }) as IDataObject,
+	}));
+}
+
+/**
  * postReceive factory for the 'Output' parameter (n8n UX guidelines, AI tool
  * nodes): 'simplified' keeps `fields`, 'raw' keeps everything, and 'selected'
  * keeps the record ID plus the fields chosen in 'Fields'.
@@ -309,6 +326,8 @@ export function operationRouting(spec: OperationSpec): INodePropertyOptions['rou
 		postReceive.push(markDeleted);
 	} else if (spec.rootProperty) {
 		postReceive.push(unwrap(spec.rootProperty));
+	} else {
+		postReceive.push(splitList);
 	}
 	if (spec.simplifyFields) postReceive.push(simplify(spec.simplifyFields, spec.idField));
 	postReceive.push(...(spec.postReceive ?? []));

@@ -212,6 +212,8 @@ function addOperationTo(property: INodeProperties, resource: string, operation: 
 	if (resources.length > 0 && !resources.includes(resource)) {
 		throw new Error(`Parameter '${property.name}' is shared across resources`);
 	}
+	// Shown for every operation of the resource already.
+	if (resources.length > 0 && show.operation === undefined) return;
 	const operations = (show.operation as string[] | undefined) ?? [];
 	if (operations.includes(operation)) return;
 	property.displayOptions = {
