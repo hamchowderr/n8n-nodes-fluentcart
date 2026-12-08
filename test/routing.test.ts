@@ -244,6 +244,8 @@ describe('paginateAll', () => {
 		const partial: Partial<IExecutePaginationFunctions> = {
 			makeRoutingRequest:
 				makeRoutingRequest as unknown as IExecutePaginationFunctions['makeRoutingRequest'],
+			getNodeParameter: ((name: string) =>
+				name === 'returnAll' ? true : 50) as unknown as IExecutePaginationFunctions['getNodeParameter'],
 		};
 		const out = await paginateAll.call(
 			partial as IExecutePaginationFunctions,
@@ -261,6 +263,56 @@ describe('paginateAll', () => {
 			page: 3,
 			per_page: 100,
 		});
+	});
+});
+
+describe('paginateAll with a Limit', () => {
+	function context(limit: number, total: number) {
+		const makeRoutingRequest = vi.fn(async (request: DeclarativeRestApiSettings.ResultOptions) => {
+			const qs = request.options.qs as IDataObject;
+			const page = Number(qs.page);
+			const size = Number(qs.per_page);
+			const start = (page - 1) * size;
+			const count = Math.max(0, Math.min(size, total - start));
+			return Array.from({ length: count }, (_, i) => ({ json: { id: start + i + 1 } }));
+		});
+		const partial: Partial<IExecutePaginationFunctions> = {
+			makeRoutingRequest:
+				makeRoutingRequest as unknown as IExecutePaginationFunctions['makeRoutingRequest'],
+			getNodeParameter: ((name: string) =>
+				name === 'returnAll' ? false : limit) as unknown as IExecutePaginationFunctions['getNodeParameter'],
+		};
+		return { ctx: partial as IExecutePaginationFunctions, makeRoutingRequest };
+	}
+	const request = {
+		options: { url: '/reviews', qs: {} },
+		paginate: true,
+		maxResults: '',
+	} as unknown as DeclarativeRestApiSettings.ResultOptions;
+
+	it('never asks for more than 100 per page, so it stays under the 150 review cap', async () => {
+		const { ctx, makeRoutingRequest } = context(151, 500);
+		const out = await paginateAll.call(ctx, request);
+		expect(out).toHaveLength(151);
+		expect(makeRoutingRequest).toHaveBeenCalledTimes(2);
+		for (const call of makeRoutingRequest.mock.calls) {
+			expect((call[0].options.qs as IDataObject).per_page).toBe(100);
+		}
+	});
+
+	it('uses one request of exactly Limit for a small Limit', async () => {
+		const { ctx, makeRoutingRequest } = context(5, 500);
+		const out = await paginateAll.call(ctx, request);
+		expect(out).toHaveLength(5);
+		expect(makeRoutingRequest).toHaveBeenCalledTimes(1);
+		expect(makeRoutingRequest.mock.calls[0][0].options.qs).toEqual({ page: 1, per_page: 5 });
+	});
+
+	it('stops early when the store has fewer records than Limit', async () => {
+		const { ctx, makeRoutingRequest } = context(400, 120);
+		const out = await paginateAll.call(ctx, request);
+		expect(out).toHaveLength(120);
+		expect(makeRoutingRequest).toHaveBeenCalledTimes(2);
 	});
 });
 

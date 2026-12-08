@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.2 (2026-12-08)
+
+- Get Many: 'Limit' now pages through results 100 at a time, like 'Return All'. Before, a Limit above a list's page cap failed (for example more than 150 reviews).
+
 ## 0.3.1 (2026-12-06)
 
 - Order, customer, subscription and product variant reads now say that money amounts are in cents, in the action name and the description, so AI agents read totals right (1000 is 10.00).
