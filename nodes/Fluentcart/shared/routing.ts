@@ -301,26 +301,31 @@ export const markDeleted: PostReceiveAction = async function (): Promise<INodeEx
 };
 
 /**
- * Pagination for 'Return All': requests `page` 1, 2, … with `per_page` in the
+ * Pagination for 'Return All' and 'Limit': requests `page` 1, 2, … with `per_page` in the
  * query string until a page comes back short.
  */
 export async function paginateAll(
 	this: IExecutePaginationFunctions,
 	requestData: DeclarativeRestApiSettings.ResultOptions,
 ): Promise<INodeExecutionData[]> {
+	// 'Limit' pages too: FluentCart caps per_page (150 for reviews, 200 elsewhere),
+	// so one request with per_page = Limit fails above the cap.
+	const returnAll = this.getNodeParameter('returnAll', false) as boolean;
+	const limit = returnAll ? Infinity : Number(this.getNodeParameter('limit', 50));
+	const pageSize = Math.min(PAGE_SIZE, limit);
 	const results: INodeExecutionData[] = [];
-	for (let page = 1; page <= 10_000; page++) {
+	for (let page = 1; page <= 10_000 && results.length < limit; page++) {
 		const pageItems = await this.makeRoutingRequest({
 			...requestData,
 			options: {
 				...requestData.options,
-				qs: { ...(requestData.options.qs ?? {}), page, per_page: PAGE_SIZE },
+				qs: { ...(requestData.options.qs ?? {}), page, per_page: pageSize },
 			},
 		});
 		results.push(...pageItems);
-		if (pageItems.length < PAGE_SIZE) break;
+		if (pageItems.length < pageSize) break;
 	}
-	return results;
+	return returnAll ? results : results.slice(0, limit);
 }
 
 /** Builds the `routing` for one operation option. */
@@ -356,7 +361,8 @@ export function getManyFields(show: NonNullable<IDisplayOptions['show']>): INode
 			default: false,
 			description: 'Whether to return all results or only up to a given limit',
 			routing: {
-				send: { paginate: '={{ $value }}' },
+				// Both modes page through paginateAll, which reads 'Limit' itself.
+				send: { paginate: true },
 				operations: { pagination: paginateAll },
 			},
 		},
@@ -368,10 +374,6 @@ export function getManyFields(show: NonNullable<IDisplayOptions['show']>): INode
 			typeOptions: { minValue: 1 },
 			default: 50,
 			description: 'Max number of results to return',
-			routing: {
-				send: { type: 'query', property: 'per_page' },
-				output: { maxResults: '={{ $value }}' },
-			},
 		},
 	];
 }

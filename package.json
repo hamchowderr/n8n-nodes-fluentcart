@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-fluentcart",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "n8n community node for FluentCart (WordPress e-commerce)",
   "license": "MIT",
   "homepage": "https://github.com/hamchowderr/n8n-nodes-fluentcart",
