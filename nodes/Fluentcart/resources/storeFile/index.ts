@@ -1,3 +1,4 @@
+import type { IExecuteSingleFunctions, IHttpRequestOptions } from 'n8n-workflow';
 import { defineResource, type ParamSpec } from '../../shared/builder';
 import { multipartFile } from '../../shared/routing';
 
@@ -15,6 +16,19 @@ const driver: ParamSpec = {
 		{ name: 'Local (This Site)', value: 'local' },
 	],
 };
+
+/**
+ * The local driver stops after `per_page` files (default 10) and has no page
+ * parameter, so 'Limit' goes to FluentCart as `per_page`. Amazon S3 ignores it
+ * and returns every file; the node then trims to 'Limit'.
+ */
+async function limitAsPerPage(
+	this: IExecuteSingleFunctions,
+	requestOptions: IHttpRequestOptions,
+): Promise<IHttpRequestOptions> {
+	const limit = Number(this.getNodeParameter('maxResults', 50));
+	return { ...requestOptions, qs: { ...(requestOptions.qs ?? {}), per_page: limit } };
+}
 
 /** Files in the store's download storage, which products attach as downloads. */
 export const storeFile = defineResource('storeFile', 'getAll', [
@@ -50,6 +64,7 @@ export const storeFile = defineResource('storeFile', 'getAll', [
 		path: '/files',
 		rootProperty: 'files',
 		limit: true,
+		preSend: [limitAsPerPage],
 		params: [
 			driver,
 			{ name: 'fileSearch', label: 'Search', key: 'search', to: 'query', optional: true, placeholder: 'e.g. guide', description: 'Only files whose name contains this text' },

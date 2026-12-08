@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0 (2026-12-08)
+
+Changes asked for in n8n's verification review.
+
+- Node version 2: optional settings move from the top of the form into 'Options' or 'Additional Fields': Coupon > Create (Status, Stackable, Show on Checkout), Customer Address > Get Many (Type), Email Notification > Update (Active), Order > Update Status (Adjust Stock), Subscription > Skip Renewal (Reason), and the Report settings (Group By, Currency, Months Ahead, Period, Bucket, Net Sales Only, Cohort By, Metric). Version 1 keeps the old layout, so saved workflows run as before.
+- Version 2 behaviour when a moved setting is left out: Coupon > Create sends FluentCart's form defaults (active, not stackable, not shown on checkout); Order > Update Status leaves stock alone; Email Notification > Update keeps the current active state.
+- File > Get Many: 'Limit' is now sent to FluentCart, which returns only 10 local files unless told otherwise.
+
 ## 0.3.2 (2026-12-08)
 
 - Get Many: 'Limit' now pages through results 100 at a time, like 'Return All'. Before, a Limit above a list's page cap failed (for example more than 150 reviews).

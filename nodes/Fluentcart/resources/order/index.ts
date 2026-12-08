@@ -274,7 +274,7 @@ export const orderFields: INodeProperties[] = [
 		default: true,
 		displayOptions: { show: show(['updateStatus']) },
 		description:
-			'Whether FluentCart should change stock levels for the new status (for example, return stock on cancel)',
+			'Whether FluentCart should change stock levels for the new status (for example, return stock on cancel). When left out, FluentCart leaves stock alone.',
 		routing: { send: { type: 'body', property: 'manage_stock' } },
 	},
 	{

@@ -37,6 +37,42 @@ import { lookup } from './resources/lookup';
 import { integration } from './resources/integration';
 import { dashboard } from './resources/dashboard';
 import { activity } from './resources/activity';
+import { DEFAULT_VERSION, NODE_VERSIONS, moveIntoCollection } from './shared/versioning';
+
+// Version 2: optional parameters n8n's review found at the top of the form
+// move into collections. Version 1 keeps them in place for saved workflows.
+moveIntoCollection(couponFields, 'coupon', ['status', 'stackable', 'showOnCheckout'], {
+	name: 'additionalFields',
+	displayName: 'Additional Fields',
+});
+moveIntoCollection(customerAddressFields, 'customerAddress', ['typeFilter'], {
+	name: 'getAllOptions',
+	displayName: 'Options',
+});
+moveIntoCollection(orderFields, 'order', ['manageStock'], {
+	name: 'updateStatusFields',
+	displayName: 'Additional Fields',
+});
+moveIntoCollection(
+	reportFields,
+	'report',
+	[
+		'groupKey',
+		'reportCurrency',
+		'horizon',
+		'activityPeriod',
+		'riskBucket',
+		'netSalesOnly',
+		'cohortGroupBy',
+		'cohortMetric',
+		'retentionPeriod',
+	],
+	{ name: 'reportOptions', displayName: 'Options' },
+);
+moveIntoCollection(subscriptionFields, 'subscription', ['skipReason'], {
+	name: 'skipRenewalFields',
+	displayName: 'Additional Fields',
+});
 
 export class Fluentcart implements INodeType {
 	description: INodeTypeDescription = {
@@ -47,7 +83,8 @@ export class Fluentcart implements INodeType {
 			dark: 'file:../../icons/fluentcart.dark.svg',
 		},
 		group: ['transform'],
-		version: 1,
+		version: NODE_VERSIONS,
+		defaultVersion: DEFAULT_VERSION,
 		subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
 		description:
 			'Manage orders, customers, products, coupons, subscriptions, shipping, tax and store settings in FluentCart, and read its reports',

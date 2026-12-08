@@ -145,3 +145,19 @@ Also found:
   - Uploads (`/files/upload`, `/app/upload-attachments`, `/upload-editor-file`) are multipart with the file in `file`; `/files/upload` needs `name` (the stored name, without extension). `/app/attachments` answers 422 when the media library has no images. `/forms/search_options` only answers for `search_for=s3_bucket_list` in the free plugin.
   - `/notes/attach` replaces the order's note. `/coupons/storeCouponSettings` only stores `show_on_checkout`. `/coupons/listCoupons` returns a bare list of codes.
   - Report `rangeKey=all_time` needs a `startDate` (it keeps the sent start), so the node does not offer it. Free reports that 404 on the free plugin (Pro): customer-repeat, customer-segments, customer-value, installments/variations, payment-methods/disputes and /methods, product-comparison(-launch), product-detail, subscription-rebuys, channel-rules. `license-*` reports belong to Pro licensing. `/shipping/classes/{id}/profile` and `POST /email-notification/preview` are in the docs but not routed in 2.3.4.
+
+## 8. List endpoints without paging, verified 2026-12-08 (FluentCart 2.3.4, nodes-lab and plugin source)
+
+n8n's review asked whether these lists page. None take `page`; `page=2&per_page=2` returns the same full list as no query (live), and the source shows why:
+
+| Operation | Route | Source |
+|---|---|---|
+| Label > Get Many | `GET /labels` | `LabelResource::get` → `getQuery()->get()` |
+| Product Variant > Get Many | `GET /products/{id}/pricing` | one product with all its variants |
+| Product Variant > List Across Products | `GET /products/variants` | `ProductVariationResource::get` → `whereIn(id, variant_ids)->get()` |
+| Coupon > Get Codes | `GET /coupons/listCoupons` | `CouponResource::listCoupon` → active codes `pluck('code')` |
+| Customer > Get Linkable Users | `GET /customers/attachable-user` | `User::query()->whereDoesntHave('customer')->get()` |
+| Product > Find Subscription Variants | `GET /products/findSubscriptionVariants` | `ProductVariation::query()...->get()` |
+| Media > Get Many | `GET /app/attachments` | `WP_Query` with `posts_per_page => -1` |
+| File > Get Many | `GET /files` | local driver stops after `per_page` files (default 10), no offset; S3 returns all |
+| Lookup > Get Filter Options | `GET /advance_filter/get-filter-options` | takes `limit` (sent by the node), no page |

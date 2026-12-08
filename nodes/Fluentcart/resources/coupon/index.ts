@@ -1,4 +1,9 @@
-import type { INodeProperties } from 'n8n-workflow';
+import type {
+	IDataObject,
+	IExecuteSingleFunctions,
+	IHttpRequestOptions,
+	INodeProperties,
+} from 'n8n-workflow';
 import {
 	COUPON_ALL_FIELDS,
 	COUPON_SIMPLE_FIELDS,
@@ -11,6 +16,27 @@ import { keepCouponRequiredFields } from './hooks';
 
 const show = (operation: string[]) => ({ resource: ['coupon'], operation });
 const COUPON_PATH = '/coupons/{couponId}';
+
+/**
+ * FluentCart requires status, stackable and show_on_checkout on create. From
+ * node version 2 they are optional fields, so unset ones get FluentCart's own
+ * form defaults: active, not stackable, not shown on checkout.
+ */
+async function createDefaults(
+	this: IExecuteSingleFunctions,
+	requestOptions: IHttpRequestOptions,
+): Promise<IHttpRequestOptions> {
+	if ((this.getNode().typeVersion ?? 1) < 2) return requestOptions;
+	return {
+		...requestOptions,
+		body: {
+			status: 'active',
+			stackable: 'no',
+			show_on_checkout: 'no',
+			...((requestOptions.body as IDataObject) ?? {}),
+		},
+	};
+}
 
 export const couponOperations: INodeProperties = {
 	displayName: 'Operation',
@@ -29,6 +55,7 @@ export const couponOperations: INodeProperties = {
 				path: '/coupons',
 				rootProperty: 'data',
 				simplifyFields: COUPON_SIMPLE_FIELDS,
+				preSend: [createDefaults],
 			}),
 		},
 		{
