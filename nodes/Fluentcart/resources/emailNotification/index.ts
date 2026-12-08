@@ -206,6 +206,7 @@ export const emailNotification = defineResource('emailNotification', 'getAll', [
 				label: 'Active',
 				key: 'settings.active',
 				type: 'options',
+				optionalFromV2: true,
 				default: 'yes',
 				description: 'Whether the email is sent',
 				options: [

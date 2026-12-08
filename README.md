@@ -206,6 +206,7 @@ SetEnvIf Authorization "(.*)" HTTP_AUTHORIZATION=$1
 - Built against the FluentCart REST API (`fluent-cart/v2`) as documented in November 2026.
 - Checked against a live FluentCart store (free plugin, 2.3.3, then 2.3.4 from 0.2.0 on) in December 2026. Licenses need FluentCart Pro and haven't been run against a live Pro store yet. A few operations that install plugins, disconnect payment gateways or send email were not run live.
 - Tested with n8n-workflow 3.4.1.
+- Node version 2 (from package 0.4.0) puts optional settings in 'Options' and 'Additional Fields'. Workflows saved with version 1 keep working unchanged; new nodes use version 2.
 
 ---
 

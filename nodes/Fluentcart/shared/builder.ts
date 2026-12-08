@@ -9,6 +9,7 @@ import type {
 } from 'n8n-workflow';
 import { NodeOperationError } from 'n8n-workflow';
 import { getManyFields, operationRouting, resolveIdParameter, type OperationSpec } from './routing';
+import { FROM_V2, ONLY_V1 } from './versioning';
 
 /**
  * Table-driven operations. Most FluentCart routes take a few IDs in the path,
@@ -51,6 +52,11 @@ export interface ParamSpec {
 	loadOptionsMethod?: string;
 	/** Put the parameter in the operation's 'Additional Fields' collection. */
 	optional?: boolean;
+	/**
+	 * Top-level in node version 1, in the collection from version 2 (moved for
+	 * n8n's verification review; version 1 keeps saved workflows working).
+	 */
+	optionalFromV2?: boolean;
 	/** Use this ready-made property (a resource locator) instead of building one. */
 	property?: INodeProperties;
 	/** Number parameters: send the value as a string list split on commas (for ID lists). */
@@ -139,16 +145,19 @@ function sendParams(params: ParamSpec[], collection: string): PreSendAction {
 	): Promise<IHttpRequestOptions> {
 		let body = { ...((requestOptions.body as IDataObject) ?? {}) };
 		let qs = { ...((requestOptions.qs as IDataObject) ?? {}) };
-		const extra = params.some((p) => p.optional)
+		const v2 = (this.getNode().typeVersion ?? 1) >= 2;
+		const isOptional = (param: ParamSpec) => param.optional || (param.optionalFromV2 && v2);
+		const extra = params.some(isOptional)
 			? ((this.getNodeParameter(collection, {}) as IDataObject) ?? {})
 			: {};
 		for (const param of params) {
 			if (param.to === 'path' || param.to === 'none' || param.property) continue;
-			let value: unknown = param.optional
+			const optional = isOptional(param);
+			let value: unknown = optional
 				? extra[param.name]
 				: this.getNodeParameter(param.name, defaultFor(param.type ?? 'string'));
 			if (value === undefined) continue;
-			if (param.optional && (value === '' || (Array.isArray(value) && value.length === 0))) {
+			if (optional && (value === '' || (Array.isArray(value) && value.length === 0))) {
 				continue;
 			}
 			if (param.type === 'json') value = parseJsonParameter(this, value, param.label);
@@ -287,21 +296,25 @@ export function addOperations(
 
 		const show = { resource: [resource], operation: [spec.value] };
 		for (const param of params.filter((p) => !p.optional)) {
-			mergeField(fields, buildProperty(param), resource, spec.value);
+			const property = buildProperty(param);
+			if (param.optionalFromV2) property.displayOptions = { show: { ...ONLY_V1 } };
+			mergeField(fields, property, resource, spec.value);
 		}
-		const optional = params.filter((p) => p.optional);
+		const optional = params.filter((p) => p.optional || p.optionalFromV2);
 		if (optional.length > 0) {
+			const onlyV2 = optional.every((p) => p.optionalFromV2);
 			fields.push({
 				displayName: spec.method === 'GET' ? 'Options' : 'Additional Fields',
 				name: collection,
 				type: 'collection',
 				placeholder: 'Add Field',
 				default: {},
-				displayOptions: { show },
+				displayOptions: { show: onlyV2 ? { ...show, ...FROM_V2 } : show },
 				options: optional
 					.map((param) => {
 						const property = buildProperty({ ...param, required: false });
 						delete property.required;
+						if (param.optionalFromV2 && !onlyV2) property.displayOptions = { show: { ...FROM_V2 } };
 						return property;
 					})
 					.sort((a, b) => a.displayName.localeCompare(b.displayName)),
