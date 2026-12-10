@@ -3,7 +3,7 @@
   "version": "0.4.0",
   "description": "n8n community node for FluentCart (WordPress e-commerce)",
   "license": "MIT",
-  "homepage": "https://github.com/hamchowderr/n8n-nodes-fluentcart",
+  "homepage": "https://github.com/otaku-solutions/n8n-nodes-fluentcart",
   "keywords": [
     "n8n-community-node-package",
     "n8n",
@@ -17,7 +17,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/hamchowderr/n8n-nodes-fluentcart.git"
+    "url": "git+https://github.com/otaku-solutions/n8n-nodes-fluentcart.git"
   },
   "scripts": {
     "build": "n8n-node build",

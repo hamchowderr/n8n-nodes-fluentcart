@@ -9,7 +9,7 @@ Researched 2026-12-02 from the vendor's docs repo. Nothing here is verified on a
 | [SPEC] | `github.com/WPManageNinja/fluent-cart-dev-docs`, `public/openapi/<module>/<operation>.json`, commit `c1ad093` (2026-11-23) | One OpenAPI 3 file per operation, 449 operations. Source of truth. Extracted into `fluentcart-operations.json` (fields: `g` module, `id` operationId, `m` method, `p` path, `t` title, `d` first line of the description, `perm` FluentCart permission, `pro`, `params` as `in:name*(type|enum)`, `body` and `resp` as key outlines, `codes`). |
 | [DOCS] | Same repo, `docs/api/*.md`, `docs/modules/*.md`, `docs/database/schema.md` | Hand-written. Older than the spec in places (e.g. `docs/api/index.md` still says `fluent-cart/v1`). Used for which modules are Pro and for column enums. |
 | [PACK] | Chowderr's "WPManageNinja n8n Nodes" reference pack (2026-11-30), §2 to §5 | Shared WPFluent rules and the build order. |
-| [TPL] | `hamchowderr/n8n-nodes-fluentcrm` | The template: credential, request layer, error mapper, paginator, polling trigger, checklist. |
+| [TPL] | `otaku-solutions/n8n-nodes-fluentcrm` | The template: credential, request layer, error mapper, paginator, polling trigger, checklist. |
 
 To refresh: clone the docs repo, run the extractor again (it lives in the FluentCart thread's history; it reads every file under `public/openapi/`, keeps the fields above and flags Pro from "Requires FluentCart Pro" plus the Licensing, Order Bumps and Roles & Permissions modules), and diff the JSON.
 

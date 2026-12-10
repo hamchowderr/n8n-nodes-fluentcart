@@ -15,7 +15,7 @@ export class FluentcartApi implements ICredentialType {
 
 	icon: Icon = { light: 'file:../icons/fluentcart.svg', dark: 'file:../icons/fluentcart.dark.svg' };
 
-	documentationUrl = 'https://github.com/hamchowderr/n8n-nodes-fluentcart#credentials';
+	documentationUrl = 'https://github.com/otaku-solutions/n8n-nodes-fluentcart#credentials';
 
 	properties: INodeProperties[] = [
 		{
