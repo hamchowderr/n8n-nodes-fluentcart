@@ -4,10 +4,10 @@
 
 ## What this is
 
-- n8n community node for FluentCart, the WordPress e-commerce plugin by WPManageNinja. Package `n8n-nodes-fluentcart`, repo `hamchowderr/n8n-nodes-fluentcart`, MIT. The FluentCart REST API has 449 documented operations in 26 modules; the node covers the store-automation core first (orders, customers, products, coupons, subscriptions, Pro licenses) and grows by beads issue.
+- n8n community node for FluentCart, the WordPress e-commerce plugin by WPManageNinja. Package `n8n-nodes-fluentcart`, repo `otaku-solutions/n8n-nodes-fluentcart`, MIT. The FluentCart REST API has 449 documented operations in 26 modules; the node covers the store-automation core first (orders, customers, products, coupons, subscriptions, Pro licenses) and grows by beads issue.
 - Target: verified community node, installable on n8n Cloud.
 - Shape: one action node (`nodes/Fluentcart`, declarative with programmatic hooks), one trigger node (`nodes/FluentcartTrigger`, polling), one credential (`credentials/FluentcartApi.credentials.ts`).
-- Built from the FluentCRM package (`hamchowderr/n8n-nodes-fluentcrm`), the template for every WPManageNinja node. `nodes/Fluentcart/shared/` is copied from it, not imported (verified nodes can't have runtime dependencies). Fix a shared bug in both repos.
+- Built from the FluentCRM package (`otaku-solutions/n8n-nodes-fluentcrm`), the template for every WPManageNinja node. `nodes/Fluentcart/shared/` is copied from it, not imported (verified nodes can't have runtime dependencies). Fix a shared bug in both repos.
 
 ## Read first
 
